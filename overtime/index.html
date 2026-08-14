@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>加班统计</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f5f7;color:#1a1a2e;padding:20px}
+  .container{max-width:1000px;margin:0 auto}
+
+  .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+  .header h1{font-size:20px;font-weight:700}
+  .header .back{text-decoration:none;color:#4361ee;font-size:14px;font-weight:500;white-space:nowrap}
+  .header .nav{display:flex;align-items:center;gap:10px;background:#fff;padding:4px 14px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  .header .nav button{background:none;border:1px solid #ddd;border-radius:6px;padding:3px 10px;cursor:pointer;font-size:14px;transition:all .12s}
+  .header .nav button:hover{background:#4361ee;color:#fff;border-color:#4361ee}
+  .header .nav .ml{font-size:16px;font-weight:600;min-width:100px;text-align:center}
+  .header .nav .tb{padding:3px 8px;font-size:12px;border:1px solid #ddd;border-radius:6px;cursor:pointer;background:#fff}
+  .header .nav .tb:hover{background:#f0f0f0}
+
+  .bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:#fff;padding:8px 14px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.06);margin-bottom:10px}
+  .bar .tags{display:flex;flex-wrap:wrap;gap:3px;flex:1}
+  .bar .tags .t{display:inline-flex;align-items:center;gap:2px;padding:2px 8px;border-radius:12px;font-size:12px;background:#eef0ff;color:#4361ee;font-weight:500}
+  .bar .tags .t .x{cursor:pointer;opacity:.5;font-size:13px}
+  .bar .tags .t .x:hover{opacity:1}
+  .bar .tags .t .gh{cursor:pointer;font-size:11px;background:rgba(67,97,238,.12);padding:0 5px;border-radius:4px}
+  .bar input{padding:4px 8px;border:1px solid #ddd;border-radius:6px;font-size:13px;width:70px;outline:0}
+  .bar input:focus{border-color:#4361ee}
+  .bar .btn{padding:4px 12px;border:none;border-radius:6px;cursor:pointer;font-size:12px;font-weight:500}
+  .bar .btn-p{background:#4361ee;color:#fff}
+  .bar .btn-p:hover{opacity:.9}
+  .bar .btn-o{background:#fff;border:1px solid #ddd;color:#333}
+  .bar .btn-o:hover{background:#f5f5f5}
+
+  .legend{display:flex;gap:14px;margin-bottom:8px;font-size:12px;flex-wrap:wrap}
+  .legend .dot{width:12px;height:12px;border-radius:3px;display:inline-block;vertical-align:middle}
+  .legend .g1{background:#e3f2fd;border:1px solid #4361ee}
+  .legend .g2{background:#fce4ec;border:1px solid #e63946}
+
+  /* Calendar */
+  .cal{background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+  .cal-head{display:grid;grid-template-columns:repeat(7,1fr);background:#4361ee;color:#fff;font-weight:600;font-size:13px}
+  .cal-head div{padding:8px 4px;text-align:center}
+  .cal-body{display:grid;grid-template-columns:repeat(7,1fr)}
+
+  .day{min-height:80px;border:1px solid #eee;padding:4px;position:relative;cursor:pointer;transition:background .1s}
+  .day:hover{background:#f8f9ff}
+  .day.om{background:#f9f9f9;opacity:.35;cursor:default}
+  .day.tdy{box-shadow:inset 0 0 0 2px #4361ee}
+  .day.g1-bg{background:#f0f4ff}
+  .day.g2-bg{background:#fff5f7}
+
+  .day .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
+  .day .top .num{font-size:13px;font-weight:600}
+  .day .top .badge{font-size:10px;padding:0 6px;border-radius:8px;font-weight:600;color:#fff}
+  .day .top .badge.g1-b{background:#4361ee}
+  .day .top .badge.g2-b{background:#e63946}
+  .day .top .badge.rest-b{background:#adb5bd}
+
+  .day .ppl{display:flex;flex-wrap:wrap;gap:2px}
+  .day .ppl .p{font-size:11px;padding:1px 6px;border-radius:8px;background:rgba(67,97,238,.1);color:#4361ee;transition:all .1s}
+  .day .ppl .p:hover{background:#e63946;color:#fff}
+
+  .day .add-hint{font-size:10px;color:#adb5bd;opacity:0;transition:opacity .15s;margin-top:2px}
+  .day:hover .add-hint{opacity:1}
+
+  /* Stats */
+  .stats{display:flex;flex-direction:column;gap:6px;padding:14px 16px;background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.06);margin-top:12px;font-size:13px}
+  .stats .g{display:flex;align-items:center;padding:6px 0;border-bottom:1px dashed #eee;gap:16px}
+  .stats .g:last-child{border-bottom:none}
+  .stats .l{color:#333;font-weight:500;white-space:nowrap;min-width:56px}
+  .stats .mid{color:#888;letter-spacing:.3px;white-space:nowrap}
+  .stats .v{font-weight:700;color:#212529;white-space:nowrap}
+
+  /* Modal */
+  .modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.35);z-index:999;justify-content:center;align-items:center}
+  .modal.show{display:flex}
+  .modal .box{background:#fff;border-radius:14px;padding:20px;width:340px;max-width:90vw;box-shadow:0 10px 40px rgba(0,0,0,.15)}
+  .modal .box h3{font-size:16px;margin-bottom:12px}
+  .modal .box .ops{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .modal .box .ops label{display:flex;align-items:center;gap:5px;font-size:14px;cursor:pointer;padding:4px 10px;border-radius:8px;background:#f5f5f5;transition:background .1s}
+  .modal .box .ops label:has(input:checked){background:#eef0ff;color:#4361ee;font-weight:600}
+  .modal .box .ops input{accent-color:#4361ee}
+  .modal .box .btns{display:flex;gap:8px;justify-content:flex-end}
+  .modal .box .btns button{padding:6px 18px;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500}
+  .modal .box .btns .ok{background:#4361ee;color:#fff}
+  .modal .box .btns .ok:hover{opacity:.9}
+  .modal .box .btns .no{background:#eee;color:#333}
+  .modal .box .btns .no:hover{background:#ddd}
+  .modal .box .btns .clr{background:#fee;color:#e63946}
+  .modal .box .btns .clr:hover{background:#fdd}
+
+  @media print{
+    body{padding:0;background:#fff}
+    .bar,.nav button,.tb,.add-hint{display:none!important}
+    .cal{box-shadow:none;border:1px solid #ccc}
+    .day{min-height:55px}
+    .day.om{display:none}
+  }
+  @media(max-width:600px){
+    .day{min-height:60px;padding:3px}
+    .day .ppl .p{font-size:10px;padding:1px 4px}
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <a class="back" href="/">← 返回</a>
+    <h1>加班统计</h1>
+    <div class="nav">
+      <button id="prevM">‹</button>
+      <span class="ml" id="monthLabel">2026年 6月</span>
+      <button id="nextM">›</button>
+      <button class="tb" id="todayBtn">今天</button>
+      <button class="tb" id="loginBtn" style="color:#4361ee;font-weight:600">🔑 登录</button>
+    </div>
+  </div>
+
+  <div class="bar">
+    <div class="tags" id="tags"></div>
+    <input id="nameInput" placeholder="姓名">
+    <button class="btn btn-p" id="addBtn">添加</button>
+    <button class="btn btn-o" id="exportBtn">📥导出</button>
+  </div>
+
+  <div class="legend">
+    <span><span class="dot g1"></span> G1 · 1.5倍（弹窗可设小时数）</span>
+    <span><span class="dot g2"></span> G2 · 2倍（8h/次）</span>
+    <span style="color:#888">周日 · 休</span>
+    <span style="color:#888">点击日期编辑人员</span>
+  </div>
+
+  <div class="cal">
+    <div class="cal-head"><div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div></div>
+    <div class="cal-body" id="calBody"></div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+</div>
+
+<!-- Modal -->
+<div class="modal" id="mdl">
+  <div class="box">
+    <h3 id="mdlTitle">编辑排班</h3>
+    <div class="ops" id="mdlOps"></div>
+    <div class="btns">
+      <button class="clr" id="mdlClear">清空当天</button>
+      <button class="no" id="mdlCancel">取消</button>
+      <button class="ok" id="mdlOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const G2_H = 8;
+const _now = new Date();
+let S = { year: _now.getFullYear(), month: _now.getMonth() + 1, people: [], data: {} };
+// data format: { "2026-06-01": {"张三": 2, "李四": 1} }
+// hours = 加班小时数（G1天=可设，G2天=固定8h）
+let isAdmin = false;
+let adminPwd = '';
+
+function load() {
+  var stored = localStorage.getItem('ot_admin');
+  if (stored) { isAdmin = true; adminPwd = stored; }
+  refreshUI();
+  fetch('/api/data')
+    .then(r => r.json())
+    .then(function(data) {
+      // 只取业务数据，忽略服务器上可能过期的 year/month（视图状态以当前月为准）
+      if (Array.isArray(data.people)) S.people = data.people;
+      if (data.data && typeof data.data === 'object') S.data = data.data;
+      migrateData();
+      render();
+    })
+    .catch(function() {});
+}
+function save() {
+  if (!isAdmin) return;
+  fetch('/api/data', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + adminPwd },
+    body: JSON.stringify({ people: S.people, data: S.data })
+  }).then(function(r) { if (r.status === 401) { alert('登录已过期'); logout(); } render(); });
+}
+
+// 数据迁移：旧格式 ["name"] → 新格式 {"name": hours}
+function migrateData() {
+  for (var ds in S.data) {
+    var v = S.data[ds];
+    if (Array.isArray(v)) {
+      var day = parseInt(ds.split('-')[2]);
+      var t = otType(S.year, S.month, day);
+      var defH = t === 'g2' ? 8 : 2;
+      var obj = {};
+      v.forEach(function(n) { obj[n] = defH; });
+      S.data[ds] = obj;
+    }
+  }
+}
+
+function getG1H(name) { return S.g1Hours[name] || 2; }
+
+function refreshUI() {
+  var bar = document.querySelector('.bar');
+  if (bar) bar.style.display = isAdmin ? 'flex' : 'none';
+  var btn = document.getElementById('loginBtn');
+  if (btn) { btn.textContent = isAdmin ? '🔓 退出' : '🔑 登录'; btn.style.color = isAdmin ? '#e63946' : '#4361ee'; }
+}
+function login() {
+  var pwd = prompt('管理员密码：');
+  if (!pwd) return;
+  fetch('/api/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password: pwd })
+  }).then(r => {
+    if (r.ok) { isAdmin = true; adminPwd = pwd; localStorage.setItem('ot_admin', pwd); refreshUI(); render(); }
+    else { alert('密码错误'); }
+  }).catch(() => alert('登录失败'));
+}
+function logout() {
+  isAdmin = false; adminPwd = ''; localStorage.removeItem('ot_admin');
+  refreshUI(); render();
+}
+load();
+
+function otType(y, m, d) {
+  const w = new Date(y, m - 1, d).getDay();
+  return w === 0 ? 'rest' : w === 6 ? 'g2' : 'g1';
+}
+function otLabel(t) { return t === 'g1' ? 'G1' : t === 'g2' ? 'G2' : '休'; }
+
+function render() {
+  document.getElementById('monthLabel').textContent = S.year + '年 ' + S.month + '月';
+
+  // Person tags
+  const tg = document.getElementById('tags');
+  if (S.people.length === 0) {
+    tg.innerHTML = '<span style="color:#adb5bd;font-size:12px">暂无人员</span>';
+  } else {
+    tg.innerHTML = S.people.map(function (n, i) {
+      if (isAdmin) return '<span class="t">' + n + '<span class="x" onclick="rmP(' + i + ')">×</span></span>';
+      return '<span class="t" style="background:#eee;color:#666">' + n + '</span>';
+    }).join('');
+  }
+
+  // Calendar
+  const body = document.getElementById('calBody');
+  body.innerHTML = '';
+  const first = new Date(S.year, S.month - 1, 1).getDay();
+  const dim = new Date(S.year, S.month, 0).getDate();
+  const pmd = new Date(S.year, S.month - 1, 0).getDate();
+  const today = new Date();
+
+  // Empty cells before 1st
+  for (let i = 0; i < first; i++) {
+    const d = pmd - first + 1 + i;
+    body.appendChild(dayCell(d, true));
+  }
+  for (let d = 1; d <= dim; d++) {
+    const isT = S.year === today.getFullYear() && S.month === today.getMonth() + 1 && d === today.getDate();
+    body.appendChild(dayCell(d, false, isT));
+  }
+  const total = first + dim;
+  const rem = (7 - total % 7) % 7;
+  for (let d = 1; d <= rem; d++) {
+    body.appendChild(dayCell(d, true));
+  }
+
+  renderStats();
+}
+
+function dayCell(day, other, isToday) {
+  const el = document.createElement('div');
+  el.className = 'day';
+  if (other) { el.classList.add('om'); return el; }
+
+  const t = otType(S.year, S.month, day);
+  if (t === 'g1') el.classList.add('g1-bg');
+  else if (t === 'g2') el.classList.add('g2-bg');
+  if (isToday) el.classList.add('tdy');
+
+  var ds = [S.year, String(S.month).padStart(2, '0'), String(day).padStart(2, '0')].join('-');
+
+  // Top: number + badge
+  var top = document.createElement('div');
+  top.className = 'top';
+  top.innerHTML = '<span class="num">' + day + '</span><span class="badge ' + (t === 'g1' ? 'g1-b' : t === 'g2' ? 'g2-b' : 'rest-b') + '">' + otLabel(t) + '</span>';
+  el.appendChild(top);
+
+  // People tags
+  var pplDiv = document.createElement('div');
+  pplDiv.className = 'ppl';
+  var dayData = S.data[ds] || {};
+  Object.keys(dayData).forEach(function (p) {
+    if (!S.people.includes(p)) return;
+    var h = dayData[p];
+    var s = document.createElement('span');
+    s.className = 'p';
+    s.textContent = p + ' ' + h + 'h';
+    if (isAdmin) {
+      s.title = '点击移除';
+      s.onclick = function (e) { e.stopPropagation(); toggleOne(ds, p, false); };
+    }
+    pplDiv.appendChild(s);
+  });
+  el.appendChild(pplDiv);
+
+  // Hint + click
+  if (isAdmin) {
+    var hint = document.createElement('div');
+    hint.className = 'add-hint';
+    hint.textContent = '点击编辑人员';
+    el.appendChild(hint);
+    el.onclick = function () { openModal(ds, day); };
+  }
+  return el;
+}
+
+function renderStats() {
+  var s = document.getElementById('stats');
+  var tot = {};
+  S.people.forEach(function (p) { tot[p] = { g1: 0, g2: 0, g1h: 0, g2h: 0 }; });
+
+  Object.keys(S.data).forEach(function (key) {
+    if (!key.startsWith(S.year + '-' + String(S.month).padStart(2, '0'))) return;
+    var day = parseInt(key.split('-')[2]);
+    var t = otType(S.year, S.month, day);
+    var dayData = S.data[key] || {};
+    Object.keys(dayData).forEach(function (p) {
+      if (!tot[p] || t === 'rest') return;
+      var h = parseFloat(dayData[p]) || 0;
+      if (t === 'g1') { tot[p].g1++; tot[p].g1h += h; }
+      else { tot[p].g2++; tot[p].g2h += h; }
+    });
+  });
+
+  var sorted = Object.entries(tot).sort(function (a, b) {
+    return (b[1].g1h + b[1].g2h) - (a[1].g1h + a[1].g2h);
+  });
+
+  var html = '';
+  sorted.forEach(function (entry) {
+    var name = entry[0], c = entry[1];
+    var th = c.g1h + c.g2h;
+    if (th === 0) return;
+    var parts = '';
+    if (c.g1h > 0) parts += 'G1:' + c.g1h + 'h ';
+    if (c.g2h > 0) parts += 'G2:' + c.g2h + 'h ';
+    html += '<div class="g"><span class="l">' + name + '</span>' +
+      '<span class="mid">' + parts + '</span>' +
+      '<span class="v">共 ' + th + 'h</span></div>';
+  });
+  s.innerHTML = html || '<div class="g"><span style="color:#adb5bd">暂无记录</span></div>';
+}
+
+// ========== Modal ==========
+var mdlDs = '', mdlDay = 0;
+
+function openModal(ds, day) {
+  mdlDs = ds; mdlDay = day;
+  var d = new Date(S.year, S.month - 1, day);
+  var wk = ['日', '一', '二', '三', '四', '五', '六'];
+  var t = otType(S.year, S.month, day);
+  document.getElementById('mdlTitle').textContent = S.month + '月' + day + '日 周' + wk[d.getDay()] + ' (' + otLabel(t) + ')';
+
+  var ops = document.getElementById('mdlOps');
+  if (S.people.length === 0) {
+    ops.innerHTML = '<span style="color:#adb5bd;font-size:13px">请先添加人员</span>';
+  } else {
+    var cur = S.data[ds] || {};
+    var showH = t !== 'g1'; // only show hour input on G1 days
+    ops.innerHTML = S.people.map(function (p) {
+      var checked = cur[p] !== undefined;
+      var h = cur[p] || (t === 'g2' ? 8 : 2);
+      if (t === 'rest') return '<label style="opacity:.4">' + p + '（休息）</label>';
+      if (t === 'g2') return '<label><input type="checkbox" class="ot-cb" value="' + p + '" ' + (checked ? 'checked' : '') + '> ' + p + '（8h）</label>';
+      return '<label style="display:flex;align-items:center;gap:4px"><input type="checkbox" class="ot-cb" value="' + p + '" ' + (checked ? 'checked' : '') + '> ' + p +
+        ' <input type="number" class="ot-h" value="' + h + '" min="0.5" max="12" step="0.5" style="width:48px;padding:2px 4px;border:1px solid #ddd;border-radius:4px;font-size:12px">h</label>';
+    }).join('');
+  }
+
+  document.getElementById('mdlClear').style.display = t === 'rest' ? 'none' : 'inline-block';
+  document.getElementById('mdl').classList.add('show');
+}
+
+function closeModal() { document.getElementById('mdl').classList.remove('show'); }
+
+function saveModal() {
+  var checks = document.querySelectorAll('#mdlOps input.ot-cb:checked');
+  var hours = document.querySelectorAll('#mdlOps input.ot-h');
+  var dayType = otType(S.year, S.month, mdlDay);
+  var defH = dayType === 'g2' ? 8 : 2;
+  var obj = {};
+  checks.forEach(function (c) { obj[c.value] = defH; });
+  hours.forEach(function (inp) {
+    var name = inp.parentElement.querySelector('.ot-cb').value;
+    if (obj[name] !== undefined) obj[name] = parseFloat(inp.value) || 2;
+  });
+  if (Object.keys(obj).length > 0) {
+    S.data[mdlDs] = obj;
+  } else {
+    delete S.data[mdlDs];
+  }
+  save(); render(); closeModal();
+}
+
+function clearModalDay() {
+  if (!confirm('清空' + S.month + '月' + mdlDay + '日的所有排班？')) return;
+  delete S.data[mdlDs];
+  save(); render(); closeModal();
+}
+
+function toggleOne(ds, p, checked) {
+  if (!S.data[ds]) S.data[ds] = {};
+  if (checked) {
+    if (S.data[ds][p] === undefined) {
+      var day = parseInt(ds.split('-')[2]);
+      var t = otType(S.year, S.month, day);
+      S.data[ds][p] = t === 'g2' ? 8 : 2;
+    }
+  } else {
+    delete S.data[ds][p];
+    if (Object.keys(S.data[ds]).length === 0) delete S.data[ds];
+  }
+  save(); render();
+}
+
+// ========== People ==========
+function addPerson() {
+  var inp = document.getElementById('nameInput');
+  var n = inp.value.trim();
+  if (!n) return;
+  if (S.people.includes(n)) { alert('已存在'); return; }
+  S.people.push(n);
+  inp.value = '';
+  save(); render();
+}
+
+function rmP(i) {
+  if (!confirm('移除「' + S.people[i] + '」？已记录数据保留。')) return;
+  S.people.splice(i, 1);
+  save(); render();
+}
+
+// ========== Events ==========
+document.getElementById('addBtn').onclick = addPerson;
+document.getElementById('nameInput').onkeydown = function (e) { if (e.key === 'Enter') addPerson(); };
+document.getElementById('prevM').onclick = function () { S.month--; if (S.month < 1) { S.month = 12; S.year--; } render(); };
+document.getElementById('nextM').onclick = function () { S.month++; if (S.month > 12) { S.month = 1; S.year++; } render(); };
+document.getElementById('todayBtn').onclick = function () { var t = new Date(); S.year = t.getFullYear(); S.month = t.getMonth() + 1; render(); };
+document.getElementById('loginBtn').onclick = function () { if (isAdmin) logout(); else login(); };
+document.getElementById('mdlOk').onclick = saveModal;
+document.getElementById('mdlCancel').onclick = closeModal;
+document.getElementById('mdlClear').onclick = clearModalDay;
+document.getElementById('mdl').onclick = function (e) { if (e.target === e.currentTarget) closeModal(); };
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+
+// ========== Export ==========
+document.getElementById('exportBtn').onclick = function () {
+  var lines = ['日期\t星期\t类型\t倍数\t' + S.people.join('\t')];
+  var dim = new Date(S.year, S.month, 0).getDate();
+  var wk = ['日', '一', '二', '三', '四', '五', '六'];
+  for (var d = 1; d <= dim; d++) {
+    var ds = [S.year, String(S.month).padStart(2, '0'), String(d).padStart(2, '0')].join('-');
+    var t = otType(S.year, S.month, d);
+    var w = new Date(S.year, S.month - 1, d).getDay();
+    if (t === 'rest') {
+      lines.push(ds + '\t周' + wk[w] + '\t休\t—\t' + S.people.map(function () { return ''; }).join('\t'));
+      continue;
+    }
+    var dayData = S.data[ds] || {};
+    var rate = t === 'g1' ? '1.5倍' : '2倍';
+    lines.push(ds + '\t周' + wk[w] + '\t' + otLabel(t) + '\t' + rate + '\t' + S.people.map(function (p) {
+      var h = dayData[p];
+      return h !== undefined ? h + 'h' : '';
+    }).join('\t'));
+  }
+  // Summary
+  var tot = {};
+  S.people.forEach(function (p) { tot[p] = { g1h: 0, g2h: 0 }; });
+  Object.keys(S.data).filter(function (k) {
+    return k.startsWith(S.year + '-' + String(S.month).padStart(2, '0'));
+  }).forEach(function (k) {
+    var day = parseInt(k.split('-')[2]);
+    var t = otType(S.year, S.month, day);
+    var dayData = S.data[k] || {};
+    Object.keys(dayData).forEach(function (p) {
+      if (tot[p] === undefined) return;
+      var h = parseFloat(dayData[p]) || 0;
+      if (t === 'g1') tot[p].g1h += h;
+      else if (t === 'g2') tot[p].g2h += h;
+    });
+  });
+  var ghTotal = 0;
+  S.people.forEach(function (p) { ghTotal += tot[p].g1h + tot[p].g2h; });
+  lines.push('');
+  lines.push('总小时\t' + ghTotal + 'h');
+  S.people.forEach(function (p) {
+    var c = tot[p];
+    var th = c.g1h + c.g2h;
+    if (th === 0) return;
+    var parts = [];
+    if (c.g1h > 0) parts.push('G1:' + c.g1h + 'h');
+    if (c.g2h > 0) parts.push('G2:' + c.g2h + 'h');
+    lines.push(p + '\t' + th + 'h\t(' + parts.join(' ') + ')');
+  });
+
+  var blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '加班统计_' + S.year + '年' + S.month + '月.tsv';
+  a.click();
+  URL.revokeObjectURL(blob);
+};
+
+render();
+</script>
+</body>
+</html>

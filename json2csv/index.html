@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JSON 转 CSV</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f5f7;color:#1a1a2e;padding:20px;min-height:100vh}
+  .container{max-width:760px;margin:20px auto}
+
+  .header{display:flex;align-items:center;gap:10px;margin-bottom:20px}
+  .header a{text-decoration:none;color:#4361ee;font-size:14px;font-weight:500}
+  .header h1{font-size:20px;font-weight:700}
+
+  .card{background:#fff;border-radius:14px;padding:24px;box-shadow:0 1px 4px rgba(0,0,0,.06);margin-bottom:14px}
+
+  /* ===== Drop Zone ===== */
+  .drop-zone{
+    border:2px dashed #ccc;border-radius:12px;padding:30px 20px;text-align:center;
+    transition:all .15s;cursor:pointer;background:#fafbfc;margin-bottom:10px;
+    position:relative
+  }
+  .drop-zone:hover,.drop-zone.dragover{border-color:#4361ee;background:#eef0ff}
+  .drop-zone.dragover{transform:scale(1.01);box-shadow:0 4px 20px rgba(67,97,238,.15)}
+  .drop-zone .icon{font-size:36px;margin-bottom:8px}
+  .drop-zone .t1{font-size:15px;font-weight:600;color:#333;margin-bottom:4px}
+  .drop-zone .t2{font-size:12px;color:#888}
+  .drop-zone .t2 label{color:#4361ee;cursor:pointer;font-weight:500;text-decoration:underline}
+  .drop-zone .t2 label:hover{color:#2a4adb}
+
+  /* ===== File List ===== */
+  .file-list{display:none;background:#f8f9ff;border-radius:10px;padding:10px 14px;margin-bottom:10px}
+  .file-list.show{display:block}
+  .file-list .fl-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .file-list .fl-h span{font-size:13px;font-weight:600;color:#4361ee}
+  .file-list .fl-h button{background:none;border:none;color:#e63946;font-size:12px;cursor:pointer;text-decoration:underline}
+  .file-list .fl-item{display:flex;align-items:center;gap:6px;padding:4px 0;font-size:12px;border-bottom:1px solid #eee}
+  .file-list .fl-item:last-child{border-bottom:none}
+  .file-list .fl-item .ok{color:#2d9c3e;font-weight:700}
+  .file-list .fl-item .fail{color:#e63946}
+  .file-list .fl-item .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .file-list .fl-item .size{color:#adb5bd;white-space:nowrap}
+
+  .mode-tabs{display:flex;gap:0;margin-bottom:10px;background:#f0f0f0;border-radius:8px;overflow:hidden}
+  .mode-tabs .tab{flex:1;padding:8px;text-align:center;font-size:13px;font-weight:500;cursor:pointer;border:none;background:transparent;color:#888;transition:all .1s}
+  .mode-tabs .tab.active{background:#fff;color:#4361ee;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  .mode-tabs .tab.badge{position:relative}
+  .mode-tabs .tab .cnt{position:absolute;top:-4px;right:4px;background:#e63946;color:#fff;font-size:10px;border-radius:8px;padding:0 6px;line-height:16px;font-weight:600}
+
+  textarea{width:100%;height:180px;padding:12px;border:1px solid #ddd;border-radius:8px;font-size:13px;font-family:'SF Mono','Menlo','Monaco',monospace;outline:0;resize:vertical;transition:border .12s;line-height:1.5;tab-size:2}
+  textarea:focus{border-color:#4361ee}
+
+  .options{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:12px 0}
+  .options label{font-size:13px;color:#555;display:flex;align-items:center;gap:4px;cursor:pointer}
+  .options input[type="checkbox"]{accent-color:#4361ee}
+  .options select{padding:4px 8px;border:1px solid #ddd;border-radius:6px;font-size:12px;outline:0}
+
+  .source-info{font-size:12px;color:#888;margin-bottom:8px}
+  .source-info strong{color:#4361ee}
+
+  .actions{display:flex;gap:8px;flex-wrap:wrap}
+  .actions button{padding:8px 18px;border:none;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;transition:all .1s}
+  .actions .primary{background:#4361ee;color:#fff}
+  .actions .primary:hover{opacity:.9}
+  .actions .sec{background:#f0f0f0;color:#333}
+  .actions .sec:hover{background:#e0e0e0}
+  .actions .dngr{background:#fee;color:#e63946}
+  .actions .dngr:hover{background:#fdd}
+
+  .preview{display:none;margin-top:14px;overflow-x:auto}
+  .preview.show{display:block}
+  .preview h3{font-size:13px;color:#4361ee;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+  .preview h3 .count{color:#888;font-weight:400;font-size:12px}
+  .preview table{border-collapse:collapse;font-size:12px;width:100%;white-space:nowrap}
+  .preview th,.preview td{padding:6px 8px;text-align:left;border:1px solid #eee;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+  .preview th{background:#f8f9ff;color:#4361ee;font-weight:600;position:sticky;top:0}
+  .preview tr:nth-child(even){background:#fafafa}
+  .preview .wrap{max-height:320px;overflow:auto;border:1px solid #eee;border-radius:8px}
+
+  .err{display:none;background:#fff0f0;color:#e63946;padding:10px 14px;border-radius:8px;font-size:13px;margin-top:10px}
+  .err.show{display:block}
+
+  @media(max-width:500px){
+    .container{margin:10px auto}
+    .card{padding:16px}
+    textarea{height:140px}
+    .drop-zone{padding:20px 14px}
+    .drop-zone .icon{font-size:28px}
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <a href="/">← 返回</a>
+    <h1>📄 JSON 转 CSV</h1>
+  </div>
+
+  <div class="card">
+    <!-- Conversion Mode -->
+    <div class="mode-tabs" style="margin-bottom:12px">
+      <button class="tab active" data-conv="merge" onclick="switchConvMode('merge')">📋 普通合并</button>
+      <button class="tab" data-conv="grr" onclick="switchConvMode('grr')">🏭 GRR 合并</button>
+    </div>
+
+    <div id="descMerge" class="source-info" style="margin-bottom:10px">
+      每条 JSON 记录为一行，自动合并所有文件。支持嵌套展开。
+    </div>
+    <div id="descGrr" class="source-info" style="margin-bottom:10px;display:none;color:#6b4ce6">
+      每个 JSON 文件为一行（一个 DUT），提取 metadata + phases 测量项，所有文件合并为一个表格。
+    </div>
+
+    <!-- Drop Zone -->
+    <div class="drop-zone" id="dropZone">
+      <div class="icon">📂</div>
+      <div class="t1">拖拽文件或文件夹到此处</div>
+      <div class="t2">
+        支持 <strong>.json</strong> 文件 · 可拖入文件夹自动扫描 ·
+        <label for="fileInput">或点击选择文件</label>
+      </div>
+      <input type="file" id="fileInput" accept=".json,application/json" multiple style="display:none">
+    </div>
+
+    <!-- File List -->
+    <div class="file-list" id="fileList">
+      <div class="fl-h">
+        <span id="fileCount">📎 已加载 0 个文件</span>
+        <button id="clearFilesBtn">清除文件</button>
+      </div>
+      <div id="fileItems"></div>
+    </div>
+
+    <!-- Input tabs: Paste / Demo -->
+    <div class="mode-tabs">
+      <button class="tab active" data-mode="paste" onclick="switchInputMode('paste')">手动粘贴</button>
+      <button class="tab" data-mode="demo" onclick="switchInputMode('demo')">示例数据</button>
+    </div>
+
+    <textarea id="inputArea" placeholder='也可直接粘贴 JSON 数据...
+
+  [
+    {"name": "张三", "age": 28, "department": "技术部"},
+    {"name": "李四", "age": 32, "department": "市场部"}
+  ]'></textarea>
+
+    <div class="source-info">
+      数据来源：文件 <strong id="srcFiles">0</strong> 个 + 粘贴 <strong id="srcPaste">0</strong> 字符
+    </div>
+
+    <div class="options" id="optRow">
+      <label><input type="checkbox" id="optFlat" checked> 展开嵌套</label>
+      <label><input type="checkbox" id="optHeader" checked> 首行表头</label>
+      <label>分隔符
+        <select id="optDelim">
+          <option value=",">, 逗号</option>
+          <option value="\t">⇥ Tab</option>
+          <option value=";">; 分号</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="actions">
+      <button class="primary" id="convertBtn">🔄 转换</button>
+      <button class="sec" id="downloadBtn" disabled>📥 下载 CSV</button>
+      <button class="sec" id="copyBtn" disabled>📋 复制 CSV</button>
+      <button class="dngr" id="clearBtn">清空全部</button>
+    </div>
+
+    <div class="err" id="errEl"></div>
+
+    <div class="preview" id="previewEl">
+      <h3>预览 <span class="count" id="previewCount"></span></h3>
+      <div class="wrap"><table id="previewTable"></table></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ========== Data Store ==========
+var fileObjects = [];         // parsed objects from files (merge mode)
+var fileParsedRaw = [];       // raw parsed JSON per file (GRR mode)
+var fileMeta = [];            // { name, size, ok, error? }
+var loadedCount = 0;
+var resultRows = [];
+var resultHeaders = [];
+
+// Conversion mode: 'merge' (default) or 'grr'
+var convMode = 'merge';
+
+// ========== File Picker ==========
+document.getElementById('fileInput').onchange = function(e) {
+  handleFiles(e.target.files);
+  this.value = '';
+};
+
+// ========== Drag & Drop (files + folders) ==========
+var dz = document.getElementById('dropZone');
+
+dz.ondragover = function(e) { e.preventDefault(); dz.classList.add('dragover'); };
+dz.ondragleave = function() { dz.classList.remove('dragover'); };
+dz.ondrop = function(e) {
+  e.preventDefault();
+  dz.classList.remove('dragover');
+  var items = e.dataTransfer.items;
+  if (items && items.length > 0) {
+    // Try folder-aware reading
+    var entries = [];
+    for (var i = 0; i < items.length; i++) {
+      var entry = items[i].webkitGetAsEntry ? items[i].webkitGetAsEntry() : null;
+      if (entry) entries.push(entry);
+    }
+    if (entries.length > 0) {
+      readEntries(entries);
+      return;
+    }
+  }
+  // Fallback: use files directly
+  handleFiles(e.dataTransfer.files);
+};
+
+dz.onclick = function() { document.getElementById('fileInput').click(); };
+
+// ========== Folder Recursive Reader ==========
+function readEntries(entries) {
+  var allFiles = [];
+  var pending = 0;
+
+  function traverse(entry) {
+    if (entry.isFile) {
+      if (entry.name.toLowerCase().endsWith('.json')) {
+        pending++;
+        entry.file(function(file) {
+          allFiles.push(file);
+          pending--;
+          if (pending === 0) handleFiles(allFiles);
+        }, function() { pending--; if (pending === 0) handleFiles(allFiles); });
+      }
+    } else if (entry.isDirectory) {
+      var dirReader = entry.createReader();
+      var subEntries = [];
+      function readSub() {
+        dirReader.readEntries(function(results) {
+          if (results.length === 0) {
+            // Process sub entries
+            subEntries.forEach(function(e) { traverse(e); });
+            if (pending === 0) handleFiles(allFiles);
+            return;
+          }
+          for (var i = 0; i < results.length; i++) subEntries.push(results[i]);
+          readSub();
+        });
+      }
+      readSub();
+    }
+  }
+
+  entries.forEach(function(e) { pending++; traverse(e); pending--; if (pending === 0) handleFiles(allFiles); });
+}
+
+// ========== Handle Files ==========
+function handleFiles(files) {
+  if (!files || files.length === 0) return;
+  var jsonFiles = [];
+  for (var i = 0; i < files.length; i++) {
+    if (files[i].name.toLowerCase().endsWith('.json')) jsonFiles.push(files[i]);
+  }
+  if (jsonFiles.length === 0) {
+    showErr('没有找到 .json 文件');
+    return;
+  }
+
+  var pending = jsonFiles.length;
+
+  jsonFiles.forEach(function(file) {
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      var content = e.target.result;
+      var meta = { name: file.name, size: file.size, ok: false, error: '' };
+      try {
+        var parsed = JSON.parse(content);
+        var objs = [];
+        if (Array.isArray(parsed)) {
+          objs = parsed;
+        } else if (typeof parsed === 'object' && parsed !== null) {
+          objs = [parsed];
+        }
+        objs = objs.filter(function(o) { return typeof o === 'object' && o !== null; });
+        fileObjects = fileObjects.concat(objs);
+        fileParsedRaw.push(parsed);  // raw data for GRR mode
+        meta.ok = true;
+        meta.count = objs.length;
+      } catch (err) {
+        meta.error = 'JSON 解析失败';
+      }
+      fileMeta.push(meta);
+      pending--;
+      if (pending === 0) finishFiles();
+    };
+    reader.onerror = function() {
+      fileMeta.push({ name: file.name, size: file.size, ok: false, error: '读取失败' });
+      pending--;
+      if (pending === 0) finishFiles();
+    };
+    reader.readAsText(file);
+  });
+}
+
+function finishFiles() {
+  loadedCount = fileObjects.length;
+  renderFileList();
+  updateSourceInfo();
+  hideErr();
+  // Auto-convert if we have data
+  if (convMode === 'grr') {
+    // GRR mode: need at least one file
+    if (fileMeta.length > 0) convert();
+  } else if (fileObjects.length > 0 || document.getElementById('inputArea').value.trim()) {
+    convert();
+  }
+}
+
+function renderFileList() {
+  var el = document.getElementById('fileList');
+  var items = document.getElementById('fileItems');
+  var label = convMode === 'grr'
+    ? '📎 已加载 ' + fileMeta.length + ' 个文件（每个=一个 DUT）'
+    : '📎 已加载 ' + loadedCount + ' 条记录（来自 ' + fileMeta.length + ' 个文件）';
+  document.getElementById('fileCount').textContent = label;
+  el.classList.add('show');
+  items.innerHTML = fileMeta.map(function(m) {
+    var status = m.ok ? '<span class="ok">✓ ' + m.count + ' 条</span>' : '<span class="fail">✗ ' + m.error + '</span>';
+    var sizeStr = m.size < 1024 ? m.size + 'B' : (m.size / 1024).toFixed(1) + 'KB';
+    return '<div class="fl-item"><span class="name">' + m.name + '</span><span class="size">' + sizeStr + '</span>' + status + '</div>';
+  }).join('');
+}
+
+document.getElementById('clearFilesBtn').onclick = function() {
+  fileObjects = [];
+  fileParsedRaw = [];
+  fileMeta = [];
+  loadedCount = 0;
+  document.getElementById('fileList').classList.remove('show');
+  updateSourceInfo();
+  if (document.getElementById('inputArea').value.trim()) convert();
+  else { document.getElementById('previewEl').classList.remove('show'); disableActions(); }
+};
+
+// ========== Switch Input Mode (Paste / Demo) ==========
+function switchInputMode(mode) {
+  document.querySelectorAll('.mode-tabs .tab[data-mode]').forEach(function(t) {
+    t.classList.toggle('active', t.dataset.mode === mode);
+  });
+  if (mode === 'demo') {
+    document.getElementById('inputArea').value = JSON.stringify([
+      { name:'张三', age:28, department:'技术部', salary:{base:8000,bonus:2000}, tags:['后端','Python'] },
+      { name:'李四', age:32, department:'市场部', salary:{base:10000,bonus:3000}, tags:['运营','管理'], email:'lisi@example.com' },
+      { name:'王五', age:26, department:'技术部', salary:{base:7000,bonus:1500}, tags:['前端','Vue'] },
+      { name:'赵六', age:35, department:'财务部', salary:{base:12000,bonus:4000}, tags:['会计','CPA'] }
+    ], null, 2);
+    convert();
+  }
+}
+
+// ========== Switch Conversion Mode (Merge / GRR) ==========
+function switchConvMode(mode) {
+  convMode = mode;
+  document.querySelectorAll('.mode-tabs .tab[data-conv]').forEach(function(t) {
+    t.classList.toggle('active', t.dataset.conv === mode);
+  });
+  document.getElementById('descMerge').style.display = (mode === 'merge' ? 'block' : 'none');
+  document.getElementById('descGrr').style.display  = (mode === 'grr' ? 'block' : 'none');
+  // Options visibility
+  document.getElementById('optRow').style.display = (mode === 'merge' ? 'flex' : 'none');
+  // Re-run if we have data
+  if (hasData()) convert();
+}
+
+// ========== Core Conversion ==========
+function convert() {
+  hideErr();
+  disableActions();
+  document.getElementById('previewEl').classList.remove('show');
+
+  var flat = document.getElementById('optFlat').checked;
+  var hasHeader = document.getElementById('optHeader').checked;
+  var delim = document.getElementById('optDelim').value;
+  if (delim === '\\t') delim = '\t';
+
+  // Merge file objects + paste
+  var allObjects = fileObjects.slice(); // copy files first
+  var pasteRaw = document.getElementById('inputArea').value.trim();
+
+  if (pasteRaw) {
+    try {
+      var parsed = JSON.parse(pasteRaw);
+      if (Array.isArray(parsed)) {
+        parsed.forEach(function(o) { if (typeof o === 'object' && o !== null) allObjects.push(o); });
+      } else if (typeof parsed === 'object' && parsed !== null) {
+        allObjects.push(parsed);
+      }
+    } catch (e1) {
+      // Try line-by-line
+      try {
+        var lines = pasteRaw.split('\n').filter(function(l) { return l.trim(); });
+        lines.forEach(function(l) {
+          var p = JSON.parse(l.trim());
+          if (Array.isArray(p)) {
+            p.forEach(function(o) { if (typeof o === 'object' && o !== null) allObjects.push(o); });
+          } else if (typeof p === 'object' && p !== null) {
+            allObjects.push(p);
+          }
+        });
+      } catch (e2) {
+        try {
+          var wrapped = JSON.parse('[' + pasteRaw.replace(/}\s*{/g, '},{') + ']');
+          wrapped.forEach(function(o) { if (typeof o === 'object' && o !== null) allObjects.push(o); });
+        } catch (e3) {
+          // paste parse failed — only use file data
+        }
+      }
+    }
+  }
+
+  updateSourceInfo();
+
+  if (allObjects.length === 0) {
+    showErr('❌ 没有有效的 JSON 数据。<br>请拖入文件或粘贴 JSON。');
+    return;
+  }
+
+  if (convMode === 'grr') {
+    // ── GRR 模式：每个文件 = 一行（DUT），提取 metadata + phases 测量项 ──
+    if (fileMeta.length === 0) {
+      showErr('❌ GRR 模式需要拖入 JSON 文件（不支持粘贴）。<br>每个文件代表一个 DUT。');
+      return;
+    }
+    resultHeaders = [];
+    resultRows = [];
+    var allData = {};  // {colName: [val1, val2, ...]}
+    var colOrder = [];
+    var fileCount = fileMeta.length;
+
+    fileMeta.forEach(function(meta, fileIdx) {
+      var raw = fileParsedRaw[fileIdx];  // each file's raw parsed JSON
+      if (!raw || typeof raw !== 'object' || !raw.phases) {
+        return;
+      }
+
+      // ── 提取顶层标量字段 ──
+      var skipTop = {phases:1, log_records:1, attachments:1, metadata:1};
+      Object.keys(raw).forEach(function(k) {
+        if (skipTop[k]) return;
+        var v = raw[k];
+        // timestamp conversion
+        if (k.endsWith('_time_millis') && typeof v === 'string' && /^\d+$/.test(v)) {
+          var dt = new Date(parseInt(v));
+          v = dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0')+' '+String(dt.getHours()).padStart(2,'0')+':'+String(dt.getMinutes()).padStart(2,'0')+':'+String(dt.getSeconds()).padStart(2,'0');
+        }
+        if (typeof v !== 'string' && typeof v !== 'number' && typeof v !== 'boolean') return;
+        if (!allData[k]) { colOrder.push(k); allData[k] = []; }
+        // pad previous files
+        while (allData[k].length < fileIdx) allData[k].push('');
+        allData[k].push(String(v));
+      });
+
+      // ── 展平 metadata ──
+      var md = raw.metadata;
+      if (md && typeof md === 'object') {
+        Object.keys(md).forEach(function(mk) {
+          var mv = md[mk];
+          if (Array.isArray(mv)) mv = mv.join(', ');
+          if (typeof mv !== 'string' && typeof mv !== 'number' && typeof mv !== 'boolean') return;
+          var cname = 'metadata_' + mk;
+          if (!allData[cname]) { colOrder.push(cname); allData[cname] = []; }
+          while (allData[cname].length < fileIdx) allData[cname].push('');
+          allData[cname].push(String(mv));
+        });
+      }
+
+      // ── 提取 phases 中的数值测量项 ──
+      var phases = raw.phases || [];
+      phases.forEach(function(phase) {
+        var meas = phase.measurements || [];
+        meas.forEach(function(m) {
+          var mName = m.name || '';
+          if (!mName) return;
+          var rawVal = m.measured_value;
+          var numVal = parseFloat(rawVal);
+          if (isNaN(numVal)) return;
+          if (!allData[mName]) { colOrder.push(mName); allData[mName] = []; }
+          while (allData[mName].length < fileIdx) allData[mName].push('');
+          allData[mName].push(numVal);
+        });
+      });
+    });
+
+    // Pad all columns to fileCount
+    colOrder.forEach(function(c) {
+      while (allData[c].length < fileCount) allData[c].push('');
+    });
+
+    resultHeaders = colOrder;
+    resultRows = [];
+    for (var ri = 0; ri < fileCount; ri++) {
+      var row = [];
+      resultHeaders.forEach(function(c) { row.push(allData[c][ri] !== undefined ? String(allData[c][ri]) : ''); });
+      resultRows.push(row);
+    }
+  } else {
+    // ── 普通合并模式（原逻辑）──
+    // Collect keys
+    resultHeaders = [];
+    var seenKeys = new Set();
+    allObjects.forEach(function(obj) { getObjKeys(obj, '', flat, seenKeys); });
+
+    // Build rows
+    resultRows = [];
+    allObjects.forEach(function(obj) {
+      var row = [];
+      resultHeaders.forEach(function(key) { row.push(getVal(obj, key)); });
+      resultRows.push(row);
+    });
+  }
+
+  // Render preview
+  var previewRows = resultRows.slice(0, 25);
+  var table = document.getElementById('previewTable');
+  var html = '';
+  if (hasHeader) {
+    html += '<thead><tr>' + resultHeaders.map(function(h) { return '<th>' + escapeCSV(h, delim) + '</th>'; }).join('') + '</tr></thead>';
+  }
+  html += '<tbody>';
+  previewRows.forEach(function(row) {
+    html += '<tr>' + row.map(function(cell) {
+      var display = cell.length > 40 ? cell.slice(0, 40) + '…' : cell;
+      return '<td title="' + escapeCSV(cell, '"') + '">' + escapeCSV(display, delim) + '</td>';
+    }).join('') + '</tr>';
+  });
+  html += '</tbody>';
+  table.innerHTML = html;
+
+  document.getElementById('previewCount').textContent = resultRows.length + ' 行 × ' + resultHeaders.length + ' 列';
+  document.getElementById('previewEl').classList.add('show');
+  document.getElementById('downloadBtn').disabled = false;
+  document.getElementById('copyBtn').disabled = false;
+}
+
+function getObjKeys(obj, prefix, flat, seen) {
+  if (obj === null || obj === undefined) return;
+  if (Array.isArray(obj)) {
+    var k = prefix || '[]';
+    if (!seen.has(k)) { seen.add(k); resultHeaders.push(k); }
+    return;
+  }
+  if (typeof obj !== 'object') {
+    if (prefix && !seen.has(prefix)) { seen.add(prefix); resultHeaders.push(prefix); }
+    return;
+  }
+  Object.keys(obj).forEach(function(key) {
+    var full = prefix ? prefix + '.' + key : key;
+    var val = obj[key];
+    if (flat && val !== null && typeof val === 'object' && !Array.isArray(val)) {
+      getObjKeys(val, full, flat, seen);
+    } else {
+      if (!seen.has(full)) { seen.add(full); resultHeaders.push(full); }
+    }
+  });
+}
+
+function getVal(obj, key) {
+  var parts = key.split('.');
+  var v = obj;
+  for (var i = 0; i < parts.length; i++) {
+    if (v === null || v === undefined) return '';
+    v = v[parts[i]];
+  }
+  if (v === null || v === undefined) return '';
+  if (Array.isArray(v)) return v.join('; ');
+  if (typeof v === 'object') return JSON.stringify(v);
+  return String(v);
+}
+
+function escapeCSV(val, delim) {
+  val = String(val);
+  if (val.includes(delim) || val.includes('"') || val.includes('\n')) {
+    return '"' + val.replace(/"/g, '""') + '"';
+  }
+  return val;
+}
+
+function updateSourceInfo() {
+  var pasteLen = document.getElementById('inputArea').value.trim().length;
+  document.getElementById('srcFiles').textContent = loadedCount;
+  document.getElementById('srcPaste').textContent = pasteLen;
+}
+
+// ========== CSV Export ==========
+function generateCSV() {
+  if (resultRows.length === 0) return '';
+  var hasHeader = document.getElementById('optHeader').checked;
+  var delim = document.getElementById('optDelim').value;
+  if (delim === '\\t') delim = '\t';
+  var lines = [];
+  if (hasHeader) lines.push(resultHeaders.map(function(h) { return escapeCSV(h, delim); }).join(delim));
+  resultRows.forEach(function(row) {
+    lines.push(row.map(function(cell) { return escapeCSV(cell, delim); }).join(delim));
+  });
+  return lines.join('\n');
+}
+
+function download() {
+  var csv = generateCSV();
+  if (!csv) return;
+  var blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'output.csv';
+  a.click();
+  URL.revokeObjectURL(blob);
+}
+
+function copyCSV() {
+  var csv = generateCSV();
+  if (!csv) return;
+  navigator.clipboard.writeText(csv).then(function() {
+    document.getElementById('copyBtn').textContent = '✅ 已复制';
+    setTimeout(function() { document.getElementById('copyBtn').textContent = '📋 复制 CSV'; }, 1500);
+  }).catch(function() { alert('复制失败'); });
+}
+
+function disableActions() {
+  document.getElementById('downloadBtn').disabled = true;
+  document.getElementById('copyBtn').disabled = true;
+}
+
+function showErr(msg) {
+  var el = document.getElementById('errEl');
+  el.innerHTML = msg;
+  el.classList.add('show');
+}
+
+function hideErr() { document.getElementById('errEl').classList.remove('show'); }
+
+// ========== Events ==========
+document.getElementById('convertBtn').onclick = convert;
+document.getElementById('downloadBtn').onclick = download;
+document.getElementById('copyBtn').onclick = copyCSV;
+
+document.getElementById('clearBtn').onclick = function() {
+  document.getElementById('inputArea').value = '';
+  fileObjects = []; fileParsedRaw = []; fileMeta = []; loadedCount = 0;
+  document.getElementById('fileList').classList.remove('show');
+  document.getElementById('errEl').classList.remove('show');
+  document.getElementById('previewEl').classList.remove('show');
+  disableActions();
+  resultRows = []; resultHeaders = [];
+  updateSourceInfo();
+};
+
+document.getElementById('inputArea').onkeydown = function(e) {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); convert(); }
+};
+document.getElementById('inputArea').oninput = function() {
+  updateSourceInfo();
+};
+
+document.getElementById('optFlat').onchange = function() { if (hasData()) convert(); };
+document.getElementById('optHeader').onchange = function() { if (hasData()) convert(); };
+document.getElementById('optDelim').onchange = function() { if (hasData()) convert(); };
+
+function hasData() {
+  return fileObjects.length > 0 || document.getElementById('inputArea').value.trim();
+}
+</script>
+</body>
+</html>

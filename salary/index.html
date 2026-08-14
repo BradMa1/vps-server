@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>薪资计算器</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f0f2f5;
+    color: #333;
+    line-height: 1.6;
+    padding: 24px;
+  }
+  .container {
+    max-width: 780px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 22px;
+    color: #1a1a2e;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .back{display:inline-block;text-decoration:none;color:#4361ee;font-size:14px;font-weight:500;margin-bottom:12px}
+  .card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08);
+  }
+  .card h2 {
+    font-size: 16px;
+    color: #1a1a2e;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #e8e8e8;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 12px;
+    align-items: center;
+  }
+  .row label {
+    min-width: 110px;
+    font-size: 14px;
+    color: #555;
+  }
+  .row .value {
+    font-size: 15px;
+    font-weight: 600;
+    color: #1a1a2e;
+  }
+  input[type="number"], input[type="text"] {
+    padding: 8px 12px;
+    border: 1px solid #d9d9d9;
+    border-radius: 6px;
+    font-size: 14px;
+    width: 140px;
+    outline: none;
+    transition: border .2s;
+  }
+  input[type="number"]:focus, input[type="text"]:focus {
+    border-color: #4361ee;
+    box-shadow: 0 0 0 2px rgba(67,97,238,.12);
+  }
+  .row.slider-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .row.slider-row label { min-width: 110px; }
+  input[type="range"] {
+    flex: 1;
+    max-width: 280px;
+    accent-color: #4361ee;
+  }
+  .slider-val {
+    font-size: 14px;
+    font-weight: 600;
+    color: #4361ee;
+    min-width: 60px;
+  }
+  .exchange-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 8px;
+    padding: 10px 14px;
+    background: #f8f9ff;
+    border-radius: 8px;
+  }
+  .exchange-row label { min-width: auto; font-size: 13px; }
+  .exchange-row input { width: 100px; }
+  .divider {
+    border: none;
+    border-top: 1px solid #e8e8e8;
+    margin: 16px 0;
+  }
+  .result-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .result-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .result-item .label { color: #666; }
+  .result-item .amount {
+    font-weight: 700;
+    font-size: 16px;
+    color: #1a1a2e;
+  }
+  .result-item.total {
+    background: #4361ee;
+    color: #fff;
+    grid-column: 1 / -1;
+  }
+  .result-item.total .label { color: rgba(255,255,255,.8); }
+  .result-item.total .amount { color: #fff; font-size: 20px; }
+  .result-item.subtotal {
+    background: #eef1ff;
+  }
+  .note {
+    margin-top: 8px;
+    font-size: 12px;
+    color: #999;
+  }
+  .breakdown-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    margin-top: 8px;
+  }
+  .breakdown-table th {
+    text-align: left;
+    padding: 8px 10px;
+    background: #f5f5f5;
+    font-weight: 600;
+    color: #555;
+    border-bottom: 2px solid #e0e0e0;
+  }
+  .breakdown-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #eee;
+  }
+  .breakdown-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .breakdown-table .total-row td { font-weight: 700; background: #f8f9ff; border-top: 2px solid #4361ee; }
+  .flex { display: flex; gap: 12px; flex-wrap: wrap; }
+  .flex-1 { flex: 1; min-width: 200px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+  .badge-blue { background: #eef1ff; color: #4361ee; }
+  .badge-green { background: #e6f7e6; color: #389e0d; }
+  .badge-orange { background: #fff7e6; color: #d46b08; }
+  .subtitle { font-size: 13px; color: #888; margin-top: 4px; }
+  @media (max-width: 600px) {
+    body { padding: 12px; }
+    .card { padding: 16px; }
+    .result-grid { grid-template-columns: 1fr; }
+    .row { flex-direction: column; align-items: flex-start; }
+    .row label { min-width: auto; }
+    input[type="range"] { max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <a class="back" href="/">← 返回首页</a>
+  <h1>💰 薪资计算器</h1>
+
+  <!-- 基本参数 -->
+  <div class="card">
+    <h2>📋 基本参数</h2>
+    <div class="row">
+      <label>底薪</label>
+      <input type="number" id="baseSalary" value="4800" min="0" step="100">
+      <span style="font-size:13px;color:#888;">元/月</span>
+    </div>
+    <div class="row">
+      <label>绩效</label>
+      <input type="number" id="performance" value="900" min="0" step="100">
+      <span style="font-size:13px;color:#888;">元/月（全额发放）</span>
+    </div>
+    <div class="row">
+      <label>法定计薪基数</label>
+      <input type="number" id="legalDays" value="21.75" step="0.01" min="20" max="23">
+      <span style="font-size:13px;color:#888;">天（用于时薪计算，法定 21.75）</span>
+    </div>
+    <hr class="divider">
+    <div class="row">
+      <label>时薪（底薪÷21.75÷8）</label>
+      <span class="value" id="hourlyRateDisplay">—</span>
+      <span style="font-size:13px;color:#888;">元/小时</span>
+    </div>
+    <hr class="divider">
+    <div class="row">
+      <label>加班时数（1.5倍）</label>
+      <input type="number" id="ot15Hours" value="24" min="0" max="200" step="1">
+      <span style="font-size:13px;color:#888;">小时</span>
+    </div>
+    <div class="row">
+      <label>加班时数（2倍）</label>
+      <input type="number" id="ot20Hours" value="24" min="0" max="200" step="1">
+      <span style="font-size:13px;color:#888;">小时</span>
+    </div>
+    <div class="row">
+      <label>加班总时数</label>
+      <span class="value" id="totalOtDisplay">48</span>
+      <span style="font-size:13px;color:#888;">小时（自动计算）</span>
+    </div>
+  </div>
+
+  <!-- 补贴 -->
+  <div class="card">
+    <h2>📦 补贴设置</h2>
+    <div class="row">
+      <label>出差补贴</label>
+      <input type="number" id="tripSubsidy" value="33" min="0" step="1">
+      <span style="font-size:13px;color:#888;">美元/天</span>
+    </div>
+    <div class="row">
+      <label>出差天数</label>
+      <input type="number" id="tripDays" value="22" min="0" max="31" step="1">
+      <span style="font-size:13px;color:#888;">天</span>
+    </div>
+    <div class="row">
+      <label>餐补</label>
+      <input type="number" id="mealAllowance" value="12" min="0" step="1">
+      <span style="font-size:13px;color:#888;">美元/天</span>
+    </div>
+    <div class="row">
+      <label>餐补天数</label>
+      <input type="number" id="mealDays" value="22" min="0" max="31" step="1">
+      <span style="font-size:13px;color:#888;">天</span>
+    </div>
+    <hr class="divider">
+    <div class="exchange-row">
+      <label style="font-weight:600;">💱 美元汇率</label>
+      <input type="number" id="usdRate" value="7.25" step="0.01" min="6" max="8">
+      <span style="font-size:13px;color:#888;">1 USD = </span>
+      <span style="font-size:13px;color:#888;">CNY</span>
+    </div>
+  </div>
+
+  <!-- 结果 -->
+  <div class="card">
+    <h2>🧾 薪资明细</h2>
+    <div class="result-grid" id="resultGrid">
+      <div class="result-item">
+        <span class="label">底薪</span>
+        <span class="amount" id="rBaseSalary">—</span>
+      </div>
+      <div class="result-item">
+        <span class="label">绩效</span>
+        <span class="amount" id="rPerformance">—</span>
+      </div>
+      <div class="result-item">
+        <span class="label">加班费（1.5 倍）</span>
+        <span class="amount" id="rOt15">—</span>
+      </div>
+      <div class="result-item">
+        <span class="label">加班费（2 倍）</span>
+        <span class="amount" id="rOt20">—</span>
+      </div>
+      <div class="result-item">
+        <span class="label">加班费合计</span>
+        <span class="amount" id="rOtTotal">—</span>
+      </div>
+      <div class="result-item">
+        <span class="label">常规小计</span>
+        <span class="amount" id="rSubtotal">—</span>
+      </div>
+      <div class="result-item">
+        <span class="label">出差补贴（美元）</span>
+        <span class="amount" id="rSubsidyUsd">—</span>
+      </div>
+      <div class="result-item">
+        <span class="label">餐补（美元）</span>
+        <span class="amount" id="rMealUsd">—</span>
+      </div>
+      <div class="result-item">
+        <span class="label">补贴合计（人民币）</span>
+        <span class="amount" id="rAllowanceCny">—</span>
+      </div>
+      <div class="result-item total">
+        <span class="label">🎯 预估月收入总额（人民币）</span>
+        <span class="amount" id="rGrandTotal">—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 详细拆解表 -->
+  <div class="card">
+    <h2>📊 详细构成</h2>
+    <table class="breakdown-table" id="breakdownTable">
+      <thead>
+        <tr>
+          <th>项目</th>
+          <th class="num">单价</th>
+          <th class="num">数量</th>
+          <th class="num">金额（CNY）</th>
+        </tr>
+      </thead>
+      <tbody id="breakdownBody"></tbody>
+    </table>
+    <div class="note">* 社保、公积金、个税等扣款后续完善</div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// 绑定输入事件
+['baseSalary', 'performance', 'legalDays', 'ot15Hours', 'ot20Hours', 'tripSubsidy', 'tripDays', 'mealAllowance', 'mealDays', 'usdRate']
+  .forEach(id => {
+    const el = $(id);
+    el.addEventListener('input', calc);
+    el.addEventListener('change', calc);
+  });
+
+function calc() {
+  const BASE_SALARY = parseFloat($('baseSalary').value) || 0;
+  const PERFORMANCE = parseFloat($('performance').value) || 0;
+  const legalDays = parseFloat($('legalDays').value) || 21.75;
+  const ot15Hours = parseFloat($('ot15Hours').value) || 0;
+  const ot20Hours = parseFloat($('ot20Hours').value) || 0;
+  const totalOt = ot15Hours + ot20Hours;
+  const tripSubsidy = parseFloat($('tripSubsidy').value) || 0;
+  const tripDays = parseInt($('tripDays').value) || 0;
+  const mealAllowance = parseFloat($('mealAllowance').value) || 0;
+  const mealDays = parseInt($('mealDays').value) || 0;
+  const usdRate = parseFloat($('usdRate').value) || 7.25;
+
+  // 时薪（按法定 21.75 天计算）
+  const hourlyRate = BASE_SALARY / legalDays / 8;
+  $('hourlyRateDisplay').textContent = hourlyRate.toFixed(2);
+
+  // 加班总时数显示
+  $('totalOtDisplay').textContent = totalOt;
+
+  // 加班费
+  const ot15Rate = hourlyRate * 1.5;
+  const ot20Rate = hourlyRate * 2;
+  const ot15Amount = ot15Hours * ot15Rate;
+  const ot20Amount = ot20Hours * ot20Rate;
+  const otTotal = ot15Amount + ot20Amount;
+
+  // 加班总时数自动更新
+  if (totalOt > 0) {
+    // recalc done above
+  }
+
+  // 补贴（美元）
+  const subsidyUsd = tripSubsidy * tripDays;
+  const mealUsd = mealAllowance * mealDays;
+  const allowanceUsd = subsidyUsd + mealUsd;
+  const allowanceCny = allowanceUsd * usdRate;
+
+  // 合计
+  const subtotal = BASE_SALARY + PERFORMANCE + otTotal;
+  const grandTotal = subtotal + allowanceCny;
+
+  // ---- 更新结果卡片 ----
+  $('rBaseSalary').textContent = format(BASE_SALARY);
+  $('rPerformance').textContent = format(PERFORMANCE);
+  $('rOt15').textContent = format(ot15Amount);
+  $('rOt20').textContent = format(ot20Amount);
+  $('rOtTotal').textContent = format(otTotal);
+  $('rSubtotal').textContent = format(subtotal);
+  $('rSubsidyUsd').textContent = format(subsidyUsd);
+  $('rMealUsd').textContent = format(mealUsd);
+  $('rAllowanceCny').textContent = format(allowanceCny);
+  $('rGrandTotal').textContent = format(grandTotal);
+
+  // ---- 详细表格 ----
+  const tbody = $('breakdownBody');
+  tbody.innerHTML = `
+    <tr>
+      <td>底薪</td>
+      <td class="num">${format(hourlyRate)} 元/时</td>
+      <td class="num">${(legalDays * 8).toFixed(0)} 小时（${legalDays}天）</td>
+      <td class="num">${format(BASE_SALARY)}</td>
+    </tr>
+    <tr>
+      <td>绩效</td>
+      <td class="num">${format(PERFORMANCE)} 元/月</td>
+      <td class="num">1 月</td>
+      <td class="num">${format(PERFORMANCE)}</td>
+    </tr>
+    <tr>
+      <td>加班费（1.5倍）</td>
+      <td class="num">${format(ot15Rate)} 元/时</td>
+      <td class="num">${ot15Hours} 小时</td>
+      <td class="num">${format(ot15Amount)}</td>
+    </tr>
+    <tr>
+      <td>加班费（2倍）</td>
+      <td class="num">${format(ot20Rate)} 元/时</td>
+      <td class="num">${ot20Hours} 小时</td>
+      <td class="num">${format(ot20Amount)}</td>
+    </tr>
+    <tr class="total-row">
+      <td>常规小计（人民币）</td>
+      <td></td>
+      <td></td>
+      <td class="num">${format(subtotal)}</td>
+    </tr>
+    <tr>
+      <td>出差补贴</td>
+      <td class="num">${format(tripSubsidy)} USD/天</td>
+      <td class="num">${tripDays} 天</td>
+      <td class="num">${format(subsidyUsd * usdRate)} <span style="color:#999;font-size:12px;">(≈${format(subsidyUsd)} USD)</span></td>
+    </tr>
+    <tr>
+      <td>餐补</td>
+      <td class="num">${format(mealAllowance)} USD/天</td>
+      <td class="num">${mealDays} 天</td>
+      <td class="num">${format(mealUsd * usdRate)} <span style="color:#999;font-size:12px;">(≈${format(mealUsd)} USD)</span></td>
+    </tr>
+    <tr class="total-row">
+      <td>💰 预估月收入总额</td>
+      <td></td>
+      <td></td>
+      <td class="num" style="font-size:18px;color:#4361ee;">${format(grandTotal)}</td>
+    </tr>
+  `;
+}
+
+function format(n) {
+  return n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+calc();
+</script>
+</body>
+</html>

@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文本对比 - Diff</title>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/common.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/diff@7.0.0/dist/diff.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#f0f2f5;--card:#fff;--text:#1a1a2e;--muted:#888;
+  --border:#e8e8e8;--input:#f8f9fa;--focus:#4361ee;
+  --add-bg:#e6ffed;--add-num:#389e0d;--del-bg:#ffeef0;--del-num:#e63946;
+  --change-bg:#fff8e1;--btn-hover:#f0f0f0;--shadow:0 2px 8px rgba(0,0,0,.08);
+  --only-left-bg:#e3f2fd;--only-right-bg:#fce4ec;
+  --only-left-color:#1565c0;--only-right-color:#c62828;
+  --inline-add:#a3d9a5;--inline-del:#f4a8a8;
+  --empty-bg:#f5f5f5
+}
+[data-theme="dark"]{
+  --bg:#111827;--card:#1f2937;--text:#e5e7eb;--muted:#9ca3af;
+  --border:#374151;--input:#374151;--focus:#60a5fa;
+  --add-bg:#064e3b;--add-num:#34d399;--del-bg:#7f1d1d;--del-num:#f87171;
+  --change-bg:#713f12;--btn-hover:#374151;
+  --shadow:0 2px 8px rgba(0,0,0,.3);
+  --only-left-bg:#1e3a5f;--only-right-bg:#5f1e2e;
+  --only-left-color:#93c5fd;--only-right-color:#fca5a5;
+  --inline-add:#166534;--inline-del:#991b1b;
+  --empty-bg:#2d3748
+}
+body{
+  font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--text);min-height:100vh;padding:20px
+}
+.container{max-width:1200px;margin:0 auto}
+
+/* header */
+.header{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.header h1{font-size:22px;font-weight:600}
+.header .spacer{flex:1}
+.header .theme-btn{
+  background:none;border:none;cursor:pointer;font-size:18px;
+  padding:6px;border-radius:8px;transition:all .15s;color:var(--muted);line-height:1
+}
+.header .theme-btn:hover{background:var(--btn-hover);color:var(--text)}
+.header .back{
+  display:flex;align-items:center;gap:6px;text-decoration:none;
+  color:var(--muted);font-size:14px;padding:6px 12px;
+  border-radius:8px;transition:all .15s
+}
+.header .back:hover{background:var(--btn-hover);color:var(--text)}
+.badge{
+  background:var(--focus);color:#fff;font-size:11px;
+  padding:2px 10px;border-radius:20px;font-weight:500
+}
+
+/* tabs */
+.tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.tab{
+  padding:7px 16px;border-radius:8px;font-size:13px;cursor:pointer;
+  border:1px solid var(--border);background:var(--card);
+  transition:all .15s;user-select:none
+}
+.tab:hover{border-color:var(--focus);color:var(--focus)}
+.tab.active{background:var(--focus);color:#fff;border-color:var(--focus)}
+
+/* ================ FILE/FOLDER INPUT ================ */
+.file-zone{
+  border:2px dashed var(--border);border-radius:10px;
+  padding:30px 20px;text-align:center;cursor:pointer;
+  transition:all .15s;min-height:140px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px
+}
+.file-zone:hover{border-color:var(--focus);background:rgba(67,97,238,.04)}
+.file-zone.dragover{border-color:var(--focus);background:rgba(67,97,238,.04)}
+.file-zone .icon{font-size:36px;opacity:.6}
+.file-zone .hint{font-size:14px;color:var(--muted)}
+.file-zone .sub-hint{font-size:11px;color:var(--muted)}
+.file-info{
+  display:none;padding:10px 14px;background:var(--card);
+  border:1px solid var(--border);border-radius:8px;font-size:13px
+}
+.file-info .name{font-weight:500}
+.file-info .remove{float:right;color:var(--focus);cursor:pointer;font-size:12px}
+
+/* ================ FOLDER COMPARE ================ */
+.folder-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.folder-tree{
+  background:var(--card);border:1px solid var(--border);border-radius:10px;
+  max-height:400px;overflow:auto;font-size:13px;font-family:"SF Mono","Consolas",monospace
+}
+.folder-tree .tree-header{
+  padding:8px 14px;font-size:11px;text-transform:uppercase;
+  letter-spacing:.5px;color:var(--muted);background:var(--bg);
+  border-bottom:1px solid var(--border);font-weight:600;font-family:sans-serif
+}
+.tree-item{
+  display:flex;align-items:center;gap:6px;padding:4px 14px;cursor:pointer;
+  transition:background .1s;line-height:1.6
+}
+.tree-item:hover{background:var(--btn-hover)}
+.tree-item.selected{background:rgba(67,97,238,.08)}
+.tree-item .status-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.dot-same{background:#52c41a}
+.dot-mod{background:#fa8c16}
+.dot-left{background:#1677ff}
+.dot-right{background:#ff4d4f}
+.tree-item .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tree-item .depth{padding-left:calc(var(--d,0)*16px)}
+
+/* folder summary */
+.folder-summary{
+  display:flex;gap:16px;padding:10px 16px;background:var(--card);
+  border:1px solid var(--border);border-radius:10px;margin-bottom:14px;flex-wrap:wrap;font-size:13px
+}
+.folder-summary .stat{display:flex;align-items:center;gap:6px}
+.tag{
+  display:inline-block;padding:0 8px;border-radius:10px;font-size:11px;font-weight:600;line-height:20px
+}
+.tag-mod{background:#fff3e0;color:#e65100}
+.tag-same{background:#e8f5e9;color:#2e7d32}
+.tag-left{background:#e3f2fd;color:#1565c0}
+.tag-right{background:#fce4ec;color:#c62828}
+
+/* ================ EDITOR ================ */
+.editor-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.editor-col{display:flex;flex-direction:column;gap:8px}
+.editor-label{
+  font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px
+}
+.editor-label .count{font-size:11px;color:var(--muted);font-weight:400}
+.editor-label .file-btn{
+  font-size:11px;color:var(--focus);cursor:pointer;text-decoration:underline;margin-left:auto
+}
+.editor-label .file-btn:hover{opacity:.7}
+.editor-label input[type=file]{display:none}
+textarea{
+  width:100%;height:280px;padding:12px;border:1px solid var(--border);
+  border-radius:10px;font-family:"SF Mono","Fira Code","Consolas",monospace;
+  font-size:13px;line-height:1.6;resize:vertical;
+  background:var(--input);color:var(--text);transition:border-color .2s
+}
+textarea:focus{outline:none;border-color:var(--focus);box-shadow:0 0 0 3px rgba(67,97,238,.12)}
+
+/* actions */
+.actions{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.btn{
+  padding:8px 20px;border-radius:8px;font-size:13px;border:none;
+  cursor:pointer;font-weight:500;transition:all .15s;display:flex;align-items:center;gap:6px
+}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--focus);color:#fff}
+.btn-primary:hover{opacity:.85}
+.btn-outline{background:var(--card);border:1px solid var(--border);color:var(--text)}
+.btn-outline:hover{background:var(--btn-hover)}
+.btn-sm{padding:6px 14px;font-size:12px}
+
+/* result */
+.result-section{display:none;margin-top:8px}
+.result-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:10px;flex-wrap:wrap;gap:8px
+}
+.result-stats{font-size:13px;color:var(--muted)}
+.result-stats strong{color:var(--text)}
+
+/* options */
+.options-bar{
+  display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+  padding:10px 14px;background:var(--card);border-radius:10px;
+  border:1px solid var(--border);margin-bottom:14px
+}
+.options-bar label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer}
+.options-bar select{
+  padding:4px 8px;border:1px solid var(--border);border-radius:6px;
+  font-size:12px;background:var(--input);color:var(--text)
+}
+
+/* diff output */
+.diff-output{
+  background:var(--card);border:1px solid var(--border);border-radius:10px;
+  overflow:hidden;font-family:"SF Mono","Fira Code","Consolas",monospace;font-size:13px;line-height:1.6
+}
+.diff-line{display:flex;min-height:24px}
+.diff-ln{
+  width:48px;min-width:48px;text-align:right;padding:0 10px;
+  color:var(--muted);font-size:11px;user-select:none;
+  background:var(--bg);border-right:1px solid var(--border);line-height:24px
+}
+.diff-sign{
+  width:22px;min-width:22px;text-align:center;user-select:none;
+  font-weight:700;font-size:12px;line-height:24px
+}
+.diff-content{
+  flex:1;padding:0 12px;white-space:pre-wrap;word-break:break-all;line-height:24px
+}
+.diff-content code,.diff-content .hljs{background:transparent;padding:0;font-family:inherit;font-size:inherit}
+.diff-add{background:var(--add-bg)}
+.diff-add .diff-sign{color:var(--add-num)}
+.diff-del{background:var(--del-bg)}
+.diff-del .diff-sign{color:var(--del-num)}
+.diff-equal{background:transparent}
+.diff-change{background:var(--change-bg)}
+.diff-change .diff-sign{color:#e65100}
+.diff-inline-add{background:var(--inline-add);border-radius:2px}
+.diff-inline-del{background:var(--inline-del);border-radius:2px}
+body,body *{transition:background-color .2s ease,border-color .2s ease,color .2s ease}
+
+/* split view */
+.split-view{display:none;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.split-col{overflow:hidden}
+.split-col:first-child{border-right:1px solid var(--border)}
+.split-col-header{
+  padding:6px 12px;font-size:11px;font-weight:600;background:var(--bg);
+  border-bottom:1px solid var(--border);color:var(--muted)
+}
+.split-content{font-family:"SF Mono","Fira Code","Consolas",monospace;font-size:13px;line-height:1.6}
+.split-line{display:flex;min-height:24px}
+.split-ln{width:36px;min-width:36px;text-align:right;padding:0 6px;color:var(--muted);font-size:11px;user-select:none;background:var(--bg);border-right:1px solid var(--border);line-height:24px}
+.split-text{flex:1;padding:0 10px;white-space:pre-wrap;word-break:break-all;line-height:24px}
+.split-line.diff-empty{background:var(--empty-bg);opacity:.4}
+.split-line.diff-empty .split-text{color:transparent}
+
+/* responsive */
+@media(max-width:768px){
+  .editor-row,.folder-row{grid-template-columns:1fr}
+  body{padding:12px}
+  textarea{height:180px}
+}
+
+/* scrollbar */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#ccc;border-radius:3px}
+[data-theme="dark"] ::-webkit-scrollbar-thumb{background:#555}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <a class="back" href="/">← Brad工具箱</a>
+    <h1>📄 文本对比</h1>
+    <span class="badge">Diff Tool</span>
+    <span class="spacer"></span>
+    <button class="theme-btn" id="theme-btn" onclick="toggleTheme()" title="切换深色/浅色模式">🌙</button>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" data-mode="text">📝 粘贴文本</div>
+    <div class="tab" data-mode="items">📁 文件/文件夹</div>
+  </div>
+
+  <!-- ========== MODE: TEXT ========== -->
+  <div id="mode-text" class="input-mode">
+    <div class="editor-row">
+      <div class="editor-col">
+        <div class="editor-label">左侧（原始）<span class="count" id="left-count"></span><label class="file-btn" id="left-file-label">选择文件</label><input type="file" id="left-file" accept=".txt,.js,.py,.json,.xml,.yaml,.yml,.conf,.cfg,.ini,.md,.html,.css,.sh,.toml,.env"></div>
+        <textarea id="left-input" placeholder="粘贴原始文本..." spellcheck="false"></textarea>
+      </div>
+      <div class="editor-col">
+        <div class="editor-label">右侧（修改后）<span class="count" id="right-count"></span><label class="file-btn" id="right-file-label">选择文件</label><input type="file" id="right-file" accept=".txt,.js,.py,.json,.xml,.yaml,.yml,.conf,.cfg,.ini,.md,.html,.css,.sh,.toml,.env"></div>
+        <textarea id="right-input" placeholder="粘贴修改后的文本..." spellcheck="false"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== MODE: FILES / FOLDERS (unified) ========== -->
+  <div id="mode-items" class="input-mode" style="display:none">
+    <div class="folder-row">
+      <div class="editor-col">
+        <div class="editor-label">左侧（原始）</div>
+        <div class="file-zone" id="left-folder-zone" style="min-height:160px">
+          <div class="icon">📄</div>
+          <div class="hint">拖拽文件或文件夹到此处</div>
+          <div class="sub-hint">拖拽文件夹=全量对比 · 拖拽/点击文件=单文件对比</div>
+          <input type="file" id="left-folder-input" style="display:none" webkitdirectory>
+          <input type="file" id="left-file-input" style="display:none" accept=".txt,.js,.py,.json,.xml,.yaml,.yml,.conf,.cfg,.ini,.md,.html,.css,.sh,.toml,.env,.csv,.ts,.tsx,.jsx,.vue,.svelte,.php,.rb,.go,.rs,.java,.kt,.swift,.c,.cpp,.h,.hpp,.sql,.r,.m,.mm">
+        </div>
+        <div class="file-info" id="left-folder-info" style="display:none">
+          <span class="name" id="left-folder-name"></span> <span style="color:var(--muted);font-size:12px" id="left-folder-count"></span>
+          <span class="remove" onclick="clearFolder('left')">✕ 移除</span>
+        </div>
+      </div>
+      <div class="editor-col">
+        <div class="editor-label">右侧（修改后）</div>
+        <div class="file-zone" id="right-folder-zone" style="min-height:160px">
+          <div class="icon">📄</div>
+          <div class="hint">拖拽文件或文件夹到此处</div>
+          <div class="sub-hint">拖拽文件夹=全量对比 · 拖拽/点击文件=单文件对比</div>
+          <input type="file" id="right-folder-input" style="display:none" webkitdirectory>
+          <input type="file" id="right-file-input" style="display:none" accept=".txt,.js,.py,.json,.xml,.yaml,.yml,.conf,.cfg,.ini,.md,.html,.css,.sh,.toml,.env,.csv,.ts,.tsx,.jsx,.vue,.svelte,.php,.rb,.go,.rs,.java,.kt,.swift,.c,.cpp,.h,.hpp,.sql,.r,.m,.mm">
+        </div>
+        <div class="file-info" id="right-folder-info" style="display:none">
+          <span class="name" id="right-folder-name"></span> <span style="color:var(--muted);font-size:12px" id="right-folder-count"></span>
+          <span class="remove" onclick="clearFolder('right')">✕ 移除</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== ACTIONS ========== -->
+  <div class="actions">
+    <button class="btn btn-primary" onclick="doDiff()">▸ 对比</button>
+    <button class="btn btn-outline" id="swap-btn" onclick="swapInputs()">⇄ 交换左右</button>
+    <button class="btn btn-outline" onclick="clearAll()">✕ 清空</button>
+  </div>
+
+  <!-- ========== RESULT ========== -->
+  <div class="result-section" id="result-section">
+    <!-- folder summary (hidden for non-folder mode) -->
+    <div class="folder-summary" id="folder-summary" style="display:none"></div>
+
+    <div class="options-bar">
+      <label>视图：<select id="view-mode" onchange="renderDiff()"><option value="unified">统一视图</option><option value="split">分栏视图</option></select></label>
+      <label><input type="checkbox" id="show-ln" checked onchange="renderDiff()"> 行号</label>
+      <label><input type="checkbox" id="show-unchanged" onchange="renderDiff()"> 显示全部</label>
+      <label><input type="checkbox" id="ignore-ws" onchange="renderDiff()"> 忽略空白</label>
+      <label><input type="checkbox" id="inline-diff" checked onchange="renderDiff()"> 字符级高亮</label>
+      <label>语言：<select id="lang-select" onchange="renderDiff()">
+        <option value="auto">自动</option>
+        <option value="javascript">JS</option>
+        <option value="python">Python</option>
+        <option value="json">JSON</option>
+        <option value="xml">XML</option>
+        <option value="yaml">YAML</option>
+        <option value="nginx">Nginx</option>
+        <option value="dockerfile">Docker</option>
+        <option value="bash">Shell</option>
+        <option value="sql">SQL</option>
+        <option value="html">HTML</option>
+        <option value="css">CSS</option>
+        <option value="markdown">MD</option>
+        <option value="plaintext">文本</option>
+      </select></label>
+      <div style="flex:1"></div>
+      <button class="btn btn-outline btn-sm" onclick="copyResult()">📋 复制</button>
+      <button class="btn btn-outline btn-sm" onclick="downloadDiff()">⬇ 下载</button>
+    </div>
+
+    <div class="result-header">
+      <div class="result-stats" id="stats"></div>
+      <div id="file-path-hint" style="font-size:12px;color:var(--muted)"></div>
+    </div>
+
+    <div id="diff-container"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// State
+// ============================================================
+let currentMode = 'text';
+let leftFileContent = '', rightFileContent = '';
+let leftFolderFiles = null, rightFolderFiles = null;
+let leftIsFolder = false, rightIsFolder = false;
+let folderCompareResult = null;
+let selectedFolderFile = null;
+let lastLeft = '', lastRight = '', lastResult = null;
+
+// ============================================================
+// THEME (dark/light)
+// ============================================================
+function initTheme() {
+  const saved = localStorage.getItem('diff-theme');
+  if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    document.getElementById('theme-btn').textContent = '☀️';
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+    document.getElementById('theme-btn').textContent = '🌙';
+  }
+}
+function toggleTheme() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  if (isDark) {
+    document.documentElement.removeAttribute('data-theme');
+    localStorage.setItem('diff-theme', 'light');
+    document.getElementById('theme-btn').textContent = '🌙';
+  } else {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    localStorage.setItem('diff-theme', 'dark');
+    document.getElementById('theme-btn').textContent = '☀️';
+  }
+}
+
+// ============================================================
+// TAB SWITCHING
+// ============================================================
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    currentMode = tab.dataset.mode;
+    document.querySelectorAll('.input-mode').forEach(el => el.style.display = 'none');
+    document.getElementById('mode-' + currentMode).style.display = 'block';
+    document.getElementById('left-file-label').style.display = currentMode === 'text' ? 'inline' : 'none';
+    document.getElementById('right-file-label').style.display = currentMode === 'text' ? 'inline' : 'none';
+    document.getElementById('swap-btn').style.display = currentMode === 'items' ? 'none' : '';
+    document.getElementById('result-section').style.display = 'none';
+  });
+});
+
+// ============================================================
+// FILE & FOLDER UPLOAD (unified mode)
+// ============================================================
+
+// Encoding-aware file reader: UTF-8 → GBK → latin1 fallback
+// Also normalizes line endings (CRLF/CR → LF) and strips BOM
+function normalizeText(text) {
+  return text
+    .replace(/^\uFEFF/, '')          // strip UTF-8 BOM
+    .replace(/\r\n/g, '\n')          // CRLF → LF
+    .replace(/\r/g, '\n');           // lone CR → LF
+}
+async function readFileTextSmart(file) {
+  let text;
+  try {
+    text = await new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = e => resolve(e.target.result);
+      r.onerror = reject;
+      r.readAsText(file, 'UTF-8');
+    });
+    if (!text.includes('\uFFFD')) return normalizeText(text);
+  } catch(e) { /* fall through */ }
+  try {
+    const ab = await file.arrayBuffer();
+    text = new TextDecoder('gbk').decode(ab);
+    return normalizeText(text);
+  } catch(e) { /* fall through */ }
+  text = await new Promise(resolve => {
+    const r = new FileReader();
+    r.onload = e => resolve(e.target.result);
+    r.onerror = () => resolve('');
+    r.readAsText(file, 'latin1');
+  });
+  return normalizeText(text);
+}
+
+async function readDroppedFolder(entry) {
+  const files = {};
+  const folderName = entry.name;
+  async function traverse(entry, path) {
+    if (entry.isFile) {
+      const file = await new Promise((resolve, reject) => entry.file(resolve, reject));
+      const key = path ? path + '/' + file.name : file.name;
+      files[key] = { file, size: file.size };
+    } else if (entry.isDirectory) {
+      const dirReader = entry.createReader();
+      const subPath = path ? path + '/' + entry.name : entry.name;
+      let entries;
+      do {
+        entries = await new Promise((resolve, reject) => dirReader.readEntries(resolve, reject));
+        for (const child of entries) {
+          await traverse(child, subPath);
+        }
+      } while (entries.length > 0);
+    }
+  }
+  const rootReader = entry.createReader();
+  let rootEntries;
+  do {
+    rootEntries = await new Promise((resolve, reject) => rootReader.readEntries(resolve, reject));
+    for (const child of rootEntries) {
+      await traverse(child, '');
+    }
+  } while (rootEntries.length > 0);
+  return { files, folderName };
+}
+
+function handleSideFiles(side, files, displayName, isFolder) {
+  const normalized = {};
+  const prefix = displayName ? displayName + '/' : null;
+  for (const [key, val] of Object.entries(files)) {
+    let nKey = key;
+    if (prefix && key.startsWith(prefix)) {
+      nKey = key.substring(prefix.length);
+    }
+    if (nKey) normalized[nKey] = val;
+  }
+  const count = Object.keys(normalized).length;
+  document.getElementById(side + '-folder-name').textContent = displayName || (isFolder ? '文件夹' : '文件');
+  document.getElementById(side + '-folder-count').textContent = isFolder ? (count + ' 个文件') : '1 个文件';
+  document.getElementById(side + '-folder-info').style.display = 'block';
+  document.getElementById(side + '-folder-zone').style.display = 'none';
+  if (side === 'left') {
+    leftFolderFiles = normalized;
+    leftIsFolder = isFolder;
+  } else {
+    rightFolderFiles = normalized;
+    rightIsFolder = isFolder;
+  }
+}
+
+['left','right'].forEach(side => {
+  const zone = document.getElementById(side + '-folder-zone');
+  const folderInput = document.getElementById(side + '-folder-input'); // webkitdirectory
+  const fileInput = document.getElementById(side + '-file-input');     // regular file picker
+
+  // Click: open file picker (for single files)
+  zone.addEventListener('click', () => fileInput.click());
+
+  // Click: webkitdirectory folder picker (via small button inside zone)
+  const folderBtn = document.createElement('span');
+  folderBtn.textContent = '📂 选文件夹';
+  folderBtn.style.cssText = 'font-size:11px;color:var(--focus);cursor:pointer;text-decoration:underline';
+  folderBtn.addEventListener('click', e => { e.stopPropagation(); folderInput.click(); });
+  zone.appendChild(folderBtn);
+
+  // webkitdirectory → folder selected
+  folderInput.addEventListener('change', () => {
+    if (!folderInput.files || !folderInput.files.length) return;
+    const files = {};
+    let folderName = '';
+    for (let f of folderInput.files) {
+      const wPath = f.webkitRelativePath;
+      const slashIdx = wPath.indexOf('/');
+      if (slashIdx === -1) continue;
+      folderName = wPath.substring(0, slashIdx);
+      const relPath = wPath.substring(slashIdx + 1);
+      if (!relPath) continue;
+      files[relPath] = { file: f, size: f.size };
+    }
+    handleSideFiles(side, files, folderName, true);
+  });
+
+  // Regular file picker → single file selected
+  fileInput.addEventListener('change', () => {
+    if (!fileInput.files || !fileInput.files.length) return;
+    const f = fileInput.files[0];
+    const files = { [f.name]: { file: f, size: f.size } };
+    handleSideFiles(side, files, f.name, false);
+  });
+
+  // Drag-and-drop: detect file vs folder
+  zone.addEventListener('dragover', e => {
+    e.preventDefault();
+    zone.classList.add('dragover');
+  });
+  zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+  zone.addEventListener('drop', async e => {
+    e.preventDefault();
+    zone.classList.remove('dragover');
+    const items = e.dataTransfer.items;
+    if (!items || !items.length) return;
+    const entry = items[0].webkitGetAsEntry && items[0].webkitGetAsEntry();
+    if (entry && entry.isDirectory) {
+      const { files, folderName } = await readDroppedFolder(entry);
+      handleSideFiles(side, files, folderName, true);
+    } else if (entry && entry.isFile) {
+      const file = e.dataTransfer.files[0];
+      if (file) {
+        const files = { [file.name]: { file, size: file.size } };
+        handleSideFiles(side, files, file.name, false);
+      }
+    }
+  });
+});
+function clearFolder(side) {
+  document.getElementById(side + '-folder-info').style.display = 'none';
+  document.getElementById(side + '-folder-zone').style.display = 'flex';
+  document.getElementById(side + '-folder-input').value = '';
+  document.getElementById(side + '-file-input').value = '';
+  if (side === 'left') { leftFolderFiles = null; leftIsFolder = false; }
+  else { rightFolderFiles = null; rightIsFolder = false; }
+  document.getElementById('result-section').style.display = 'none';
+  folderCompareResult = null;
+}
+
+// ============================================================
+// TEXT MODE - Counter
+// ============================================================
+document.getElementById('left-input').addEventListener('input', () => updateCount('left'));
+document.getElementById('right-input').addEventListener('input', () => updateCount('right'));
+function updateCount(side) {
+  const val = document.getElementById(side + '-input').value;
+  const lines = val ? val.split('\n').length : 0;
+  document.getElementById(side + '-count').textContent = lines + ' 行 · ' + val.length + ' 字符';
+}
+
+// ============================================================
+// MAIN: doDiff
+// ============================================================
+async function doDiff() {
+  if (currentMode === 'items') {
+    doItemsCompare();
+    return;
+  }
+
+  // text mode
+  const left = normalizeText(document.getElementById('left-input').value);
+  const right = normalizeText(document.getElementById('right-input').value);
+  if (!left && !right) { alert('请先输入内容'); return; }
+  lastLeft = left; lastRight = right;
+  document.getElementById('folder-summary').style.display = 'none';
+  renderDiff();
+}
+
+// ============================================================
+// FOLDER COMPARE
+// ============================================================
+async function doItemsCompare() {
+  if (!leftFolderFiles || !rightFolderFiles) {
+    alert('请先选择左右两侧的内容');
+    return;
+  }
+
+  // Single file vs single file: simple diff (no tree view)
+  if (!leftIsFolder && !rightIsFolder) {
+    const leftKey = Object.keys(leftFolderFiles)[0];
+    const rightKey = Object.keys(rightFolderFiles)[0];
+    document.querySelector('.btn-primary').textContent = '⏳ 读取中...';
+    lastLeft = await readFileTextSmart(leftFolderFiles[leftKey].file);
+    lastRight = await readFileTextSmart(rightFolderFiles[rightKey].file);
+    document.querySelector('.btn-primary').textContent = '▸ 对比';
+    document.getElementById('folder-summary').style.display = 'none';
+    renderDiff();
+    return;
+  }
+
+  // Folder comparison (either side is a folder)
+  document.querySelector('.btn-primary').textContent = '⏳ 对比中...';
+  document.getElementById('file-path-hint').textContent = '';
+
+  // Read all file contents (with encoding fallback: UTF-8 → GBK → latin1)
+  const leftContents = {};
+  for (const [path, meta] of Object.entries(leftFolderFiles)) {
+    leftContents[path] = await readFileTextSmart(meta.file);
+  }
+  const rightContents = {};
+  for (const [path, meta] of Object.entries(rightFolderFiles)) {
+    rightContents[path] = await readFileTextSmart(meta.file);
+  }
+
+  // Collect all unique paths
+  const allPaths = new Set([...Object.keys(leftContents), ...Object.keys(rightContents)]);
+
+  // Compare each file — note: readFileTextSmart never returns null,
+  // so null here means "key absent in this folder" (i.e. only-left / only-right)
+  const results = {};
+  for (const path of allPaths) {
+    const lc = leftContents[path] ?? null;
+    const rc = rightContents[path] ?? null;
+    if (lc === null) { results[path] = { status: 'only-right' }; continue; }
+    if (rc === null) { results[path] = { status: 'only-left' }; continue; }
+    if (lc === rc) { results[path] = { status: 'same' }; continue; }
+    results[path] = { status: 'modified', left: lc, right: rc };
+  }
+
+  folderCompareResult = results;
+  selectedFolderFile = null;
+
+  // Build tree view
+  let sameCount = 0, modCount = 0, leftCount = 0, rightCount = 0;
+  const sortedPaths = [...allPaths].sort();
+  for (const p of sortedPaths) {
+    const s = results[p].status;
+    if (s === 'same') sameCount++;
+    else if (s === 'modified') modCount++;
+    else if (s === 'only-left') leftCount++;
+    else rightCount++;
+  }
+
+  // Show summary
+  const summary = document.getElementById('folder-summary');
+  summary.style.display = 'flex';
+  summary.innerHTML = `
+    <span class="stat"><span class="tag tag-mod">${modCount} 修改</span></span>
+    <span class="stat"><span class="tag tag-same">${sameCount} 相同</span></span>
+    <span class="stat"><span class="tag tag-left">${leftCount} 仅旧版</span></span>
+    <span class="stat"><span class="tag tag-right">${rightCount} 仅新版</span></span>
+    <span style="color:var(--muted);margin-left:auto;font-size:12px">共 ${sortedPaths.length} 个文件 · 点击文件名查看差异</span>
+  `;
+
+  // Build tree UI
+  const leftTree = buildTreeHtml(sortedPaths, results, 'left');
+  const rightTree = buildTreeHtml(sortedPaths, results, 'right');
+
+  // Show tree below folder inputs
+  const folderRow = document.querySelector('#mode-items .folder-row');
+  let treeRow = document.getElementById('folder-tree-row');
+  if (!treeRow) {
+    treeRow = document.createElement('div');
+    treeRow.id = 'folder-tree-row';
+    treeRow.className = 'folder-row';
+    folderRow.parentNode.insertBefore(treeRow, folderRow.nextSibling);
+  }
+  treeRow.innerHTML = `
+    <div class="folder-tree"><div class="tree-header">📂 原始版本</div>${leftTree}</div>
+    <div class="folder-tree"><div class="tree-header">📂 修改后版本</div>${rightTree}</div>
+  `;
+
+  // Select first modified file by default
+  const firstMod = sortedPaths.find(p => results[p].status === 'modified');
+  if (firstMod) selectFolderFile(encodeURIComponent(firstMod), results);
+
+  document.querySelector('.btn-primary').textContent = '▸ 对比';
+  document.getElementById('result-section').style.display = 'block';
+}
+
+function buildTreeHtml(paths, results, side) {
+  let html = '';
+  for (const p of paths) {
+    const r = results[p];
+    if (side === 'left' && r.status === 'only-right') continue;
+    if (side === 'right' && r.status === 'only-left') continue;
+
+    let dot = 'dot-same';
+    let label = '相同';
+    if (r.status === 'modified') { dot = 'dot-mod'; label = '修改'; }
+    else if (r.status === 'only-left') { dot = 'dot-left'; label = '仅旧'; }
+    else if (r.status === 'only-right') { dot = 'dot-right'; label = '仅新'; }
+
+    const depth = p.split('/').length - 1;
+    const encoded = encodeURIComponent(p);
+    html += `<div class="tree-item" style="--d:${depth}" onclick="selectFolderFile('${encoded}', null)" data-path="${encoded}">
+      <span class="status-dot ${dot}" title="${label}"></span>
+      <span class="name">${p}</span>
+    </div>`;
+  }
+  return html || '<div style="padding:20px;text-align:center;color:var(--muted)">（无匹配文件）</div>';
+}
+
+function selectFolderFile(encodedPath, resultsOverride) {
+  const path = decodeURIComponent(encodedPath);
+  const results = resultsOverride || folderCompareResult;
+  if (!results || !results[path]) return;
+
+  const r = results[path];
+  selectedFolderFile = path;
+
+  // Highlight selected
+  document.querySelectorAll('.tree-item.selected').forEach(el => el.classList.remove('selected'));
+  document.querySelectorAll(`.tree-item[data-path="${encodedPath}"]`).forEach(el => el.classList.add('selected'));
+
+  // Show diff
+  document.getElementById('file-path-hint').textContent = '📄 ' + path;
+
+  if (r.status === 'same') {
+    document.getElementById('stats').innerHTML = `<span style="color:#52c41a">✓ 文件无变化</span>`;
+    document.getElementById('diff-container').innerHTML = '<div class="diff-output" style="padding:20px;text-align:center;color:var(--muted)">两个版本内容完全一致</div>';
+    return;
+  }
+  if (r.status === 'only-left') {
+    document.getElementById('stats').innerHTML = `<span style="color:#1677ff">ℹ 仅存在于旧版本</span>`;
+    document.getElementById('diff-container').innerHTML = '<div class="diff-output" style="padding:20px;text-align:center;color:var(--muted)">该文件在新版本中已被删除</div>';
+    return;
+  }
+  if (r.status === 'only-right') {
+    document.getElementById('stats').innerHTML = `<span style="color:#ff4d4f">ℹ 仅存在于新版本</span>`;
+    document.getElementById('diff-container').innerHTML = '<div class="diff-output" style="padding:20px;text-align:center;color:var(--muted)">该文件为新增文件</div>';
+    return;
+  }
+
+  lastLeft = r.left;
+  lastRight = r.right;
+  renderDiff();
+}
+
+// ============================================================
+// RENDER DIFF
+// ============================================================
+function renderDiff() {
+  let left = lastLeft, right = lastRight;
+  if (!left && !right) return;
+
+  const viewMode = document.getElementById('view-mode').value;
+  const showLn = document.getElementById('show-ln').checked;
+  const showAll = document.getElementById('show-unchanged').checked;
+  const ignoreWs = document.getElementById('ignore-ws').checked;
+  const showInline = document.getElementById('inline-diff').checked;
+
+  // If ignore whitespace, trim each line before diffing
+  if (ignoreWs) {
+    left = left.split('\n').map(l => l.trimEnd()).join('\n');
+    right = right.split('\n').map(l => l.trimEnd()).join('\n');
+  }
+
+  const result = Diff.diffLines(left, right);
+  lastResult = result;
+
+  // Stats
+  let adds=0,dels=0,eqs=0;
+  result.forEach(p => { if (p.added) adds+=p.count; else if (p.removed) dels+=p.count; else eqs+=p.count; });
+  document.getElementById('stats').innerHTML =
+    `<strong>${adds+dels+eqs}</strong> 行 · ` +
+    `<span style="color:var(--add-num)">+${adds}</span> ` +
+    `<span style="color:var(--del-num)">-${dels}</span> ` +
+    `<span style="color:var(--muted)">${eqs} 未变</span>`;
+
+  document.getElementById('result-section').style.display = 'block';
+
+  if (viewMode === 'unified') renderUnified(result, showLn, showAll, showInline);
+  else renderSplit(left, right, showLn);
+}
+
+function renderUnified(result, showLn, showAll, showInline) {
+  const container = document.getElementById('diff-container');
+  container.innerHTML = '<div class="diff-output" id="diff-output"></div>';
+  const output = document.getElementById('diff-output');
+  let ln=0, rn=0;
+  const lang = getHighlightLang();
+
+  // For inline word diff: collect pending removed/added blocks
+  for (let idx = 0; idx < result.length; idx++) {
+    const part = result[idx];
+
+    if (part.removed && idx + 1 < result.length && result[idx + 1].added && showInline) {
+      // Paired removed + added block — render with inline word diff
+      const remLines = part.value.replace(/\n$/,'').split('\n');
+      const addLines = result[idx + 1].value.replace(/\n$/,'').split('\n');
+      const pairCount = Math.min(remLines.length, addLines.length);
+
+      // Process the paired lines
+      for (let li = 0; li < pairCount; li++) {
+        const oldLine = remLines[li];
+        const newLine = addLines[li];
+        ln++; rn++;
+
+        // Compute word-level diff for this pair
+        const wordResult = Diff.diffWords(oldLine, newLine);
+
+        // Build diff HTML for this pair
+        const remDiv = document.createElement('div');
+        remDiv.className = 'diff-line diff-del';
+        let remHtml = '';
+        wordResult.forEach(w => {
+          if (w.added) {
+            remHtml += '<span class="diff-inline-add">' + (lang ? highlightLine(w.value, lang) : escapeHtml(w.value)) + '</span>';
+          } else if (w.removed) {
+            remHtml += '<span class="diff-inline-del">' + (lang ? highlightLine(w.value, lang) : escapeHtml(w.value)) + '</span>';
+          } else {
+            remHtml += lang ? highlightLine(w.value, lang) : escapeHtml(w.value);
+          }
+        });
+        const lhRem = showLn ? '<span class="diff-ln">'+ln+'</span><span class="diff-ln">&nbsp;</span>' : '';
+        remDiv.innerHTML = lhRem + '<span class="diff-sign">-</span><span class="diff-content">' + (remHtml||'&nbsp;') + '</span>';
+        output.appendChild(remDiv);
+
+        const addDiv = document.createElement('div');
+        addDiv.className = 'diff-line diff-add';
+        let addHtml = '';
+        wordResult.forEach(w => {
+          if (w.added) {
+            addHtml += '<span class="diff-inline-add">' + (lang ? highlightLine(w.value, lang) : escapeHtml(w.value)) + '</span>';
+          } else if (w.removed) {
+            addHtml += '<span class="diff-inline-del">' + (lang ? highlightLine(w.value, lang) : escapeHtml(w.value)) + '</span>';
+          } else {
+            addHtml += lang ? highlightLine(w.value, lang) : escapeHtml(w.value);
+          }
+        });
+        const lhAdd = showLn ? '<span class="diff-ln">&nbsp;</span><span class="diff-ln">'+rn+'</span>' : '';
+        addDiv.innerHTML = lhAdd + '<span class="diff-sign">+</span><span class="diff-content">' + (addHtml||'&nbsp;') + '</span>';
+        output.appendChild(addDiv);
+      }
+
+      // Handle extra removed lines (more removed than added)
+      for (let li = pairCount; li < remLines.length; li++) {
+        ln++;
+        const div = document.createElement('div');
+        div.className = 'diff-line diff-del';
+        const textHtml = lang ? highlightLine(remLines[li], lang) : escapeHtml(remLines[li]);
+        const lh = showLn ? '<span class="diff-ln">'+ln+'</span><span class="diff-ln">&nbsp;</span>' : '';
+        div.innerHTML = lh + '<span class="diff-sign">-</span><span class="diff-content">' + (textHtml||'&nbsp;') + '</span>';
+        output.appendChild(div);
+      }
+      // Handle extra added lines
+      for (let li = pairCount; li < addLines.length; li++) {
+        rn++;
+        const div = document.createElement('div');
+        div.className = 'diff-line diff-add';
+        const textHtml = lang ? highlightLine(addLines[li], lang) : escapeHtml(addLines[li]);
+        const lh = showLn ? '<span class="diff-ln">&nbsp;</span><span class="diff-ln">'+rn+'</span>' : '';
+        div.innerHTML = lh + '<span class="diff-sign">+</span><span class="diff-content">' + (textHtml||'&nbsp;') + '</span>';
+        output.appendChild(div);
+      }
+
+      idx++; // skip the "added" part
+      continue;
+    }
+
+    const lines = part.value.replace(/\n$/,'').split('\n');
+    lines.forEach(line => {
+      let cls='diff-equal',sign=' ';
+      if (part.added) { cls='diff-add'; sign='+'; rn++; }
+      else if (part.removed) { cls='diff-del'; sign='-'; ln++; }
+      else { ln++; rn++; }
+      if (!part.added && !part.removed && !showAll) return;
+      const div = document.createElement('div');
+      div.className='diff-line '+cls;
+      const textHtml = lang ? highlightLine(line, lang) : escapeHtml(line);
+      const lh = showLn ? '<span class="diff-ln">'+(part.added?'':ln)+'</span><span class="diff-ln">'+(part.removed?'':rn)+'</span>' : '';
+      div.innerHTML = lh + '<span class="diff-sign">'+sign+'</span><span class="diff-content">'+(textHtml||'&nbsp;')+'</span>';
+      output.appendChild(div);
+    });
+  }
+}
+
+function renderSplit(left, right, showLn) {
+  const container = document.getElementById('diff-container');
+  container.innerHTML = `<div class="split-view" style="display:grid"><div class="split-col"><div class="split-col-header">原始</div><div class="split-content" id="split-left"></div></div><div class="split-col"><div class="split-col-header">修改后</div><div class="split-content" id="split-right"></div></div></div>`;
+  const result = Diff.diffLines(left, right);
+  const ll=[], rl=[];
+  result.forEach(part => {
+    const lines = part.value.replace(/\n$/,'').split('\n');
+    lines.forEach((line,i) => {
+      if (part.added) {
+        // Added: only right side has content, left side gets an empty placeholder
+        rl.push({text:line,cls:'add'});
+        ll.push({text:'',cls:'placeholder'});
+      } else if (part.removed) {
+        // Removed: only left side has content, right side gets an empty placeholder
+        ll.push({text:line,cls:'del'});
+        rl.push({text:'',cls:'placeholder'});
+      } else {
+        ll.push({text:line,cls:''});
+        rl.push({text:line,cls:''});
+      }
+    });
+  });
+  function renderSide(lines, elId) {
+    const el = document.getElementById(elId); el.innerHTML='';
+    let num=0;
+    const lang = getHighlightLang();
+    const pad = String(lines.length).length;
+    lines.forEach(line => {
+      num++;
+      let cls = '';
+      if (line.cls==='add') cls='diff-add';
+      else if (line.cls==='del') cls='diff-del';
+      else if (line.cls==='placeholder') cls='diff-empty';
+      const div = document.createElement('div');
+      div.className='split-line '+cls;
+      let textHtml;
+      if (line.cls==='placeholder') {
+        textHtml = '&nbsp;';
+      } else {
+        textHtml = lang ? highlightLine(line.text, lang) : (escapeHtml(line.text)||'&nbsp;');
+      }
+      div.innerHTML = (showLn?'<span class="split-ln">'+String(num).padStart(pad)+'</span>':'')+'<span class="split-text">'+textHtml+'</span>';
+      el.appendChild(div);
+    });
+  }
+  renderSide(ll,'split-left'); renderSide(rl,'split-right');
+}
+
+// ============================================================
+// UTILITY
+// ============================================================
+function escapeHtml(str) {
+  return str.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'})[c]);
+}
+
+// Syntax highlighting helpers (highlight.js already loaded)
+function getHighlightLang() {
+  const v = document.getElementById('lang-select').value;
+  return v === 'auto' || v === 'plaintext' ? null : v;
+}
+
+function highlightLine(line, lang) {
+  if (!line) return '';
+  const escaped = escapeHtml(line);
+  // highlight.js highlightElement works on a DOM node; for inline use, auto-detect is fine
+  try {
+    const el = document.createElement('code');
+    el.textContent = line;
+    if (lang && hljs.getLanguage(lang)) {
+      hljs.highlightElement(el, { language: lang });
+    } else {
+      // auto-detect
+      const result = hljs.highlightAuto(line);
+      el.innerHTML = result.value;
+    }
+    return el.innerHTML;
+  } catch(e) {
+    return escaped;
+  }
+}
+
+function swapInputs() {
+  if (currentMode === 'text') {
+    const l=document.getElementById('left-input'), r=document.getElementById('right-input');
+    [l.value,r.value]=[r.value,l.value]; updateCount('left'); updateCount('right');
+  }
+  doDiff();
+}
+
+function clearAll() {
+  document.getElementById('left-input').value=''; document.getElementById('right-input').value='';
+  document.getElementById('result-section').style.display='none';
+  updateCount('left'); updateCount('right');
+  clearFolder('left'); clearFolder('right');
+  const treeRow = document.getElementById('folder-tree-row');
+  if (treeRow) treeRow.remove();
+  document.getElementById('folder-summary').style.display='none';
+}
+
+function copyResult() {
+  const t = document.getElementById('diff-container').textContent;
+  if (!t) return;
+  const btn = document.querySelector('.options-bar .btn-sm');
+  const done = () => { btn.textContent='✅ 已复制'; setTimeout(() => btn.textContent='📋 复制',1500); };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(t).then(done, fallbackCopy);
+  } else {
+    fallbackCopy();
+  }
+  function fallbackCopy() {
+    const ta = document.createElement('textarea');
+    ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch(e) { alert('复制失败，请手动选择复制'); }
+    document.body.removeChild(ta);
+  }
+}
+
+function downloadDiff() {
+  if (!lastResult || lastResult.length === 0) return;
+  let lines = [];
+  let ln = 0, rn = 0;
+  for (const part of lastResult) {
+    const partLines = part.value.replace(/\n$/, '').split('\n');
+    if (part.added) {
+      partLines.forEach(l => { lines.push('+' + l); rn++; });
+    } else if (part.removed) {
+      partLines.forEach(l => { lines.push('-' + l); ln++; });
+    } else {
+      partLines.forEach(l => { lines.push(' ' + l); ln++; rn++; });
+    }
+  }
+  const diffText = lines.join('\n') + '\n';
+  const blob = new Blob([diffText], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'diff_' + new Date().toISOString().slice(0,19).replace(/[:-]/g,'') + '.diff';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// Init
+initTheme();
+updateCount('left'); updateCount('right');
+</script>
+</body>
+</html>

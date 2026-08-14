@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>批量重命名工具 - Brad工具箱</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg:#f5f5f7;--text:#1d1d1f;--muted:#6e6e73;
+            --card-bg:#fff;--card-shadow:0 1px 3px rgba(0,0,0,0.08);
+            --border:#d2d2d7;--input-bg:#fff;--btn-sec-bg:#e8e8ed;
+            --preview-bg:#f5f5f7;--code-bg:#e8e8ed;--th-bg:#f5f5f7;
+            --accent:#0071e3;--accent-hover:#0058b0;
+            --success-bg:#d4f4dd;--success-text:#1a7a3a;
+            --error-bg:#ffe0e0;--error-text:#c00;
+            --help-bg:#f5f5f7;--row-border:#e5e5e7;--row-hover:#f0f0f2;
+        }
+        [data-theme="dark"] {
+            --bg:#111827;--text:#d1d5db;--muted:#9ca3af;
+            --card-bg:#1f2937;--card-shadow:0 2px 8px rgba(0,0,0,.3);
+            --border:#374151;--input-bg:#1f2937;--btn-sec-bg:#374151;
+            --preview-bg:#111827;--code-bg:#374151;--th-bg:#1f2937;
+            --accent:#3b82f6;--accent-hover:#2563eb;
+            --success-bg:#064e3b;--success-text:#6ee7b7;
+            --error-bg:#5f1e2e;--error-text:#fca5a5;
+            --help-bg:#1f2937;--row-border:#374151;--row-hover:#283548;
+        }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; transition: background .2s, color .2s; }
+
+        .container { max-width: 900px; margin: 0 auto; padding: 40px 20px; }
+
+        .header-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; gap:12px; }
+        h1 { font-size: 28px; font-weight: 700; }
+        .header-right { display:flex; gap:8px; align-items:center; }
+        .back-btn { font-size:14px; color:var(--muted); text-decoration:none; padding:6px 14px; border-radius:8px; transition:all .15s; }
+        .back-btn:hover { background:var(--btn-sec-bg); color:var(--text); }
+        .theme-btn { background:none; border:none; cursor:pointer; font-size:18px; padding:6px; border-radius:8px; transition:all .15s; color:var(--muted); }
+        .theme-btn:hover { background:var(--btn-sec-bg); color:var(--text); }
+
+        .subtitle { color: var(--muted); font-size: 14px; margin-bottom: 32px; }
+
+        .card { background: var(--card-bg); border-radius: 16px; padding: 24px; margin-bottom: 20px; box-shadow: var(--card-shadow); transition: background .2s; }
+        .card-title { font-size: 16px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+        .card-title .num { background: var(--accent); color: #fff; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+
+        /* Path input */
+        .path-row { display: flex; gap: 10px; }
+        .path-input { flex: 1; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; outline: none; transition: border-color 0.2s; background:var(--input-bg); color:var(--text); }
+        .path-input:focus { border-color: var(--accent); }
+        .btn { padding: 10px 20px; border: none; border-radius: 10px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-primary:hover { background: var(--accent-hover); }
+        .btn-secondary { background: var(--btn-sec-bg); color: var(--text); }
+        .btn-secondary:hover { background: var(--border); }
+        .btn-danger { background: #ff3b30; color: #fff; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* Upload area */
+        .dropzone { border: 2px dashed var(--border); border-radius: 12px; padding: 40px 20px; text-align: center; color: var(--muted); cursor: pointer; transition: all 0.2s; margin-bottom: 12px; }
+        .dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: rgba(0,113,227,0.05); color: var(--accent); }
+        .dropzone .icon { font-size: 32px; margin-bottom: 8px; }
+        .upload-list { margin-top: 10px; }
+        .upload-item { display: flex; align-items: center; justify-content: space-between; padding: 6px 12px; background: var(--preview-bg); border-radius: 8px; margin-bottom: 4px; font-size: 13px; }
+
+        /* Mode tabs */
+        .mode-tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+        .mode-tab { padding: 8px 16px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; font-size: 14px; transition: all 0.2s; background: var(--card-bg); color: var(--text); }
+        .mode-tab:hover { border-color: var(--accent); }
+        .mode-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+        .mode-panel { display: none; }
+        .mode-panel.active { display: block; }
+
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+        .form-group input { width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; outline: none; transition: border-color 0.2s; background:var(--input-bg); color:var(--text); }
+        .form-group input:focus { border-color: var(--accent); }
+        .form-row { display: flex; gap: 10px; }
+        .form-row .form-group { flex: 1; }
+
+        /* Preview table */
+        .preview-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .preview-table th { text-align: left; padding: 8px 12px; background: var(--th-bg); color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--row-border); }
+        .preview-table td { padding: 8px 12px; border-bottom: 1px solid var(--row-border); }
+        .preview-table .arrow { color: var(--accent); font-weight: bold; }
+        .preview-wrap { max-height: 400px; overflow-y: auto; border: 1px solid var(--row-border); border-radius: 10px; }
+        .preview-empty { text-align: center; padding: 30px; color: var(--muted); }
+
+        /* Result */
+        .result-banner { padding: 14px 20px; border-radius: 12px; margin-bottom: 16px; font-size: 14px; font-weight: 500; }
+        .result-success { background: var(--success-bg); color: var(--success-text); }
+        .result-error { background: var(--error-bg); color: var(--error-text); }
+
+        /* Dir listing */
+        .dir-list { max-height: 200px; overflow-y: auto; margin-top: 10px; }
+        .dir-item { padding: 4px 12px; font-size: 13px; color: var(--text); border-radius: 6px; }
+        .dir-item.folder::before { content: "\01F4C1 "; }
+        .dir-item.file::before { content: "\01F4C4 "; }
+
+        .actions { display: flex; gap: 10px; margin-top: 16px; }
+        .hidden { display: none; }
+
+        /* Regex help */
+        .regex-help { background: var(--help-bg); border-radius: 12px; padding: 16px; margin-bottom: 16px; font-size: 13px; line-height: 1.8; }
+        .regex-help h4 { font-size: 13px; margin-bottom: 6px; margin-top: 10px; }
+        .regex-help code { background: var(--code-bg); padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+        .regex-help table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+        .regex-help td { padding: 3px 8px; border-bottom: 1px solid var(--row-border); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header-row">
+            <h1>📝 批量重命名工具</h1>
+            <div class="header-right">
+                <a class="back-btn" href="/">← 工具箱</a>
+                <button class="theme-btn" id="theme-btn" onclick="toggleTheme()" title="切换深色/浅色模式">🌙</button>
+            </div>
+        </div>
+        <p class="subtitle">支持拖拽上传或输入服务器路径，4种重命名模式</p>
+
+        <!-- Step 1: Choose source -->
+        <div class="card">
+            <div class="card-title"><span class="num">1</span> 选择文件来源</div>
+
+            <div class="mode-tabs">
+                <div class="mode-tab active" onclick="switchSource('upload')">拖拽上传</div>
+                <div class="mode-tab" onclick="switchSource('path')">输入路径</div>
+            </div>
+
+            <!-- Upload mode -->
+            <div id="source-upload" class="mode-panel active">
+                <div class="dropzone" id="dropzone">
+                    <div class="icon">📂</div>
+                    <div>拖拽文件到这里，或点击选择</div>
+                    <input type="file" id="fileInput" multiple style="display:none" webkitdirectory>
+                </div>
+                <div class="upload-list" id="uploadList"></div>
+                <button class="btn btn-secondary" onclick="clearUpload()" id="clearBtn" style="display:none">清空</button>
+            </div>
+
+            <!-- Path mode -->
+            <div id="source-path" class="mode-panel">
+                <div class="path-row">
+                    <input type="text" class="path-input" id="pathInput" placeholder="/path/to/folder" value="">
+                    <button class="btn btn-secondary" onclick="browsePath()">浏览</button>
+                </div>
+                <div class="dir-list" id="dirList"></div>
+            </div>
+        </div>
+
+        <!-- Step 2: Choose mode -->
+        <div class="card">
+            <div class="card-title"><span class="num">2</span> 选择重命名模式</div>
+
+            <div class="mode-tabs">
+                <div class="mode-tab active" onclick="switchMode('sn')">数据时间戳编号</div>
+                <div class="mode-tab" onclick="switchMode('replace')">查找替换</div>
+                <div class="mode-tab" onclick="switchMode('seq')">序列编号</div>
+                <div class="mode-tab" onclick="switchMode('regex')">正则替换</div>
+            </div>
+
+            <!-- Mode: SN -->
+            <div id="mode-sn" class="mode-panel active">
+                <p style="color:var(--muted); font-size:13px;">自动识别 66120DLFS{SN}_{时间戳} 格式，按 SN 分组、时间排序后编号 _1, _2, _3...</p>
+            </div>
+
+            <!-- Mode: Replace -->
+            <div id="mode-replace" class="mode-panel">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>查找</label>
+                        <input type="text" id="rFind" placeholder="如 IMG">
+                    </div>
+                    <div class="form-group">
+                        <label>替换为</label>
+                        <input type="text" id="rReplace" placeholder="如 Photo">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>筛选 (留空=全部, 如 *.csv)</label>
+                    <input type="text" id="rGlob" placeholder="*">
+                </div>
+            </div>
+
+            <!-- Mode: Seq -->
+            <div id="mode-seq" class="mode-panel">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>前缀</label>
+                        <input type="text" id="sPrefix" placeholder="如 photo">
+                    </div>
+                    <div class="form-group">
+                        <label>起始编号</label>
+                        <input type="text" id="sStart" placeholder="1" value="1">
+                    </div>
+                    <div class="form-group">
+                        <label>补零位数</label>
+                        <input type="text" id="sPad" placeholder="2" value="2">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>筛选 (留空=全部)</label>
+                    <input type="text" id="sGlob" placeholder="*">
+                </div>
+            </div>
+
+            <!-- Mode: Regex -->
+            <div id="mode-regex" class="mode-panel">
+                <button class="btn btn-secondary" onclick="toggleRegexHelp()" style="margin-bottom:12px;">📘 查看正则使用说明</button>
+                <div class="regex-help hidden" id="regexHelp">
+                    <h4>基础符号</h4>
+                    <code>.</code> 任意字符 &nbsp; <code>\d</code> 数字 &nbsp; <code>\w</code> 字母数字下划线 &nbsp; <code>\s</code> 空格
+                    <h4>量词</h4>
+                    <code>*</code> 0次或多次 &nbsp; <code>+</code> 1次或多次 &nbsp; <code>?</code> 0或1次 &nbsp; <code>{n}</code> 恰好n次
+                    <h4>分组与引用</h4>
+                    <code>()</code> 分组捕获 &nbsp; 替换时用 <code>\1</code> <code>\2</code> 引用
+                    <h4>常用示例</h4>
+                    <table>
+                        <tr><td>日期 20260625 -> 2026-06-25</td><td><code>(\d{4})(\d{2})(\d{2})</code></td><td><code>\1-\2-\3</code></td></tr>
+                        <tr><td>删除所有数字</td><td><code>\d+</code></td><td>(留空)</td></tr>
+                        <tr><td>删除前缀 IMG_</td><td><code>IMG_</code></td><td>(留空)</td></tr>
+                        <tr><td>空格换下划线</td><td><code>\s</code></td><td><code>_</code></td></tr>
+                        <tr><td>去掉末尾 _old</td><td><code>_old$</code></td><td>(留空)</td></tr>
+                    </table>
+                </div>
+                <div class="form-group">
+                    <label>正则表达式</label>
+                    <input type="text" id="xPattern" placeholder="如 (\d{4})(\d{2})(\d{2})">
+                </div>
+                <div class="form-group">
+                    <label>替换为 (可用 \1 \2, 留空=删除)</label>
+                    <input type="text" id="xReplacement" placeholder="如 \1-\2-\3">
+                </div>
+                <div class="form-group">
+                    <label>筛选 (留空=全部)</label>
+                    <input type="text" id="xGlob" placeholder="*">
+                </div>
+            </div>
+
+            <div class="actions">
+                <button class="btn btn-secondary" onclick="doPreview()">🔍 预览</button>
+            </div>
+        </div>
+
+        <!-- Step 3: Preview & Execute -->
+        <div class="card hidden" id="previewCard">
+            <div class="card-title"><span class="num">3</span> 预览 & 执行</div>
+            <div id="resultBanner"></div>
+            <div class="preview-wrap">
+                <table class="preview-table">
+                    <thead>
+                        <tr><th style="width:45%">原文件名</th><th style="width:10px"></th><th>新文件名</th></tr>
+                    </thead>
+                    <tbody id="previewBody"></tbody>
+                </table>
+            </div>
+            <div class="actions">
+                <button class="btn btn-danger" onclick="doExecute()">✅ 确认执行</button>
+                <button class="btn btn-secondary" onclick="closePreview()">取消</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+// ---- Theme (shared with toolbox) ----
+function initTheme() {
+    const saved = localStorage.getItem('diff-theme');
+    if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        document.getElementById('theme-btn').textContent = '☀️';
+    }
+}
+function toggleTheme() {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    if (isDark) {
+        document.documentElement.removeAttribute('data-theme');
+        localStorage.setItem('diff-theme', 'light');
+        document.getElementById('theme-btn').textContent = '🌙';
+    } else {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        localStorage.setItem('diff-theme', 'dark');
+        document.getElementById('theme-btn').textContent = '☀️';
+    }
+}
+initTheme();
+
+let currentSource = 'upload';
+let currentMode = 'sn';
+let currentPath = '';
+let uploadedFiles = [];
+
+// ---- Source switching ----
+function switchSource(s) {
+    currentSource = s;
+    document.querySelectorAll('#source-upload, #source-path').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.mode-tab').forEach((el, i) => {
+        if (i < 2) el.classList.remove('active');
+    });
+    if (s === 'upload') {
+        document.getElementById('source-upload').classList.add('active');
+        document.querySelectorAll('.card .mode-tab')[0].classList.add('active');
+    } else {
+        document.getElementById('source-path').classList.add('active');
+        document.querySelectorAll('.card .mode-tab')[1].classList.add('active');
+    }
+}
+
+// ---- Upload ----
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+
+dropzone.addEventListener('click', () => fileInput.click());
+dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+dropzone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropzone.classList.remove('dragover');
+    handleFiles(e.dataTransfer.files);
+});
+fileInput.addEventListener('change', e => handleFiles(e.target.files));
+
+function handleFiles(files) {
+    const formData = new FormData();
+    const list = [];
+    for (const f of files) {
+        formData.append('files', f, f.webkitRelativePath || f.name);
+        list.push(f.webkitRelativePath || f.name);
+    }
+    formData.append('session_id', Date.now().toString());
+
+    fetch('api/upload', { method: 'POST', body: formData })
+        .then(r => r.json())
+        .then(data => {
+            if (data.error) { alert(data.error); return; }
+            currentPath = data.path;
+            uploadedFiles = data.files;
+            renderUploadList();
+            updatePathDisplay();
+        })
+        .catch(err => alert('Upload failed: ' + err));
+}
+
+function renderUploadList() {
+    const el = document.getElementById('uploadList');
+    if (uploadedFiles.length === 0) {
+        el.innerHTML = '';
+        document.getElementById('clearBtn').style.display = 'none';
+        return;
+    }
+    document.getElementById('clearBtn').style.display = 'inline-block';
+    el.innerHTML = uploadedFiles.map(f =>
+        `<div class="upload-item"><span>${f}</span></div>`
+    ).join('');
+    el.innerHTML += `<div style="margin-top:6px;color:var(--muted);font-size:12px;">共 ${uploadedFiles.length} 个文件 → ${currentPath}</div>`;
+}
+
+function clearUpload() {
+    uploadedFiles = [];
+    currentPath = '';
+    renderUploadList();
+    updatePathDisplay();
+}
+
+// ---- Path mode ----
+function browsePath() {
+    const p = document.getElementById('pathInput').value.trim();
+    if (!p) { alert('请输入路径'); return; }
+    fetch('api/list', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: p })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.error) { alert(data.error); return; }
+        currentPath = data.path;
+        const el = document.getElementById('dirList');
+        let html = `<div style="font-size:12px;color:var(--muted);margin-bottom:6px;">${data.dirs.length} 个文件夹, ${data.files.length} 个文件</div>`;
+        data.dirs.forEach(d => html += `<div class="dir-item folder">${d}</div>`);
+        data.files.forEach(f => html += `<div class="dir-item file">${f}</div>`);
+        el.innerHTML = html;
+        updatePathDisplay();
+    })
+    .catch(err => alert('Error: ' + err));
+}
+
+function updatePathDisplay() {
+    document.getElementById('pathInput').value = currentPath;
+}
+
+// ---- Mode switching ----
+function switchMode(m) {
+    currentMode = m;
+    document.querySelectorAll('[id^="mode-"]').forEach(el => el.classList.remove('active'));
+    document.getElementById('mode-' + m).classList.add('active');
+    // Update active tab (mode tabs are in the 2nd card)
+    const modeTabs = document.querySelectorAll('.card')[1].querySelectorAll('.mode-tab');
+    modeTabs.forEach(t => t.classList.remove('active'));
+    const idx = ['sn','replace','seq','regex'].indexOf(m);
+    if (idx >= 0) modeTabs[idx].classList.add('active');
+}
+
+// ---- Regex help ----
+function toggleRegexHelp() {
+    document.getElementById('regexHelp').classList.toggle('hidden');
+}
+
+// ---- Preview ----
+function buildPayload() {
+    const path = currentSource === 'upload' ? currentPath : document.getElementById('pathInput').value.trim();
+    if (!path) { alert('请选择文件或输入路径'); return null; }
+
+    const payload = { mode: currentMode, path: path };
+
+    if (currentMode === 'replace') {
+        payload.find = document.getElementById('rFind').value;
+        payload.replace = document.getElementById('rReplace').value;
+        payload.glob = document.getElementById('rGlob').value || '*';
+    } else if (currentMode === 'seq') {
+        payload.prefix = document.getElementById('sPrefix').value;
+        payload.start = document.getElementById('sStart').value || '1';
+        payload.pad = document.getElementById('sPad').value || '2';
+        payload.glob = document.getElementById('sGlob').value || '*';
+    } else if (currentMode === 'regex') {
+        payload.pattern = document.getElementById('xPattern').value;
+        payload.replacement = document.getElementById('xReplacement').value;
+        payload.glob = document.getElementById('xGlob').value || '*';
+    }
+    return payload;
+}
+
+function doPreview() {
+    const payload = buildPayload();
+    if (!payload) return;
+
+    fetch('api/preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.error) {
+            document.getElementById('resultBanner').innerHTML = `<div class="result-banner result-error">❌ ${data.error}</div>`;
+            document.getElementById('previewCard').classList.remove('hidden');
+            document.getElementById('previewBody').innerHTML = '';
+            return;
+        }
+        renderPreview(data.plan);
+    })
+    .catch(err => alert('Error: ' + err));
+}
+
+function renderPreview(plan) {
+    const card = document.getElementById('previewCard');
+    const body = document.getElementById('previewBody');
+    const banner = document.getElementById('resultBanner');
+
+    card.classList.remove('hidden');
+
+    if (plan.length === 0) {
+        banner.innerHTML = '<div class="result-banner result-error">没有需要重命名的文件</div>';
+        body.innerHTML = '<tr><td colspan="3" class="preview-empty">无匹配项</td></tr>';
+        return;
+    }
+
+    banner.innerHTML = `<div class="result-banner result-success">共 ${plan.length} 个文件将被重命名，请确认后执行</div>`;
+    body.innerHTML = plan.map(item =>
+        `<tr><td>${item.old}</td><td class="arrow">→</td><td>${item.new}</td></tr>`
+    ).join('');
+
+    card.scrollIntoView({ behavior: 'smooth' });
+}
+
+// ---- Execute ----
+function doExecute() {
+    const payload = buildPayload();
+    if (!payload) return;
+    if (!confirm(`确认执行重命名？此操作不可撤销。`)) return;
+
+    fetch('api/execute', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.error) {
+            document.getElementById('resultBanner').innerHTML = `<div class="result-banner result-error">❌ ${data.error}</div>`;
+            return;
+        }
+        document.getElementById('resultBanner').innerHTML = `<div class="result-banner result-success">✅ 完成！成功重命名 ${data.count} 个文件</div>`;
+    })
+    .catch(err => alert('Error: ' + err));
+}
+
+function closePreview() {
+    document.getElementById('previewCard').classList.add('hidden');
+}
+</script>
+</body>
+</html>

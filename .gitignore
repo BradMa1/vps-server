@@ -1,0 +1,21 @@
+# macOS
+.DS_Store
+*.swp
+*~
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Runtime
+server.log
+nohup.out
+
+# Data (个人数据，不应提交）
+data.json
+
+# 部署脚本（含 VPS 密码，不提交）
+deploy.sh

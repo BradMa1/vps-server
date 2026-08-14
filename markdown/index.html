@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>Markdown 编辑器 - Brad工具箱</title>
+<!-- v20260613.2 -->
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+:root{
+  --bg:#1a1f2e;--panel:#242b3d;--text:#c9d1d9;--muted:#6e7681;
+  --border:#30363d;--focus:#4361ee;
+  --code-bg:#161b22;--quote-bg:#1c2433;--quote-border:#4361ee;
+  --editor-bg:#1e2433;--preview-bg:#1e2433;
+  --heading:#e6edf3;--link:#58a6ff;
+  --table-head:#161b22;--table-even:#1a2233;
+  --scrollbar:#30363d;
+  --btn-bg:#21262d;--btn-border:#30363d;--btn-text:#c9d1d9;--btn-hover:#30363d;
+  --badge-bg:#238636;
+}
+[data-theme="light"]{
+  --bg:#f6f8fa;--panel:#fff;--text:#24292f;--muted:#57606a;
+  --border:#d0d7de;--focus:#0969da;
+  --code-bg:#f6f8fa;--quote-bg:#f0f7ff;--quote-border:#0969da;
+  --editor-bg:#fff;--preview-bg:#fff;
+  --heading:#1f2328;--link:#0969da;
+  --table-head:#f6f8fa;--table-even:#f6f8fa;
+  --scrollbar:#d0d7de;
+  --btn-bg:#f6f8fa;--btn-border:#d0d7de;--btn-text:#24292f;--btn-hover:#eaf0f7;
+  --badge-bg:#2da44e;
+}
+body{
+  font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--text);
+  display:flex;flex-direction:column;height:100vh;overflow:hidden
+}
+
+/* ===== TOP BAR ===== */
+.topbar{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 16px;
+  background:var(--panel);border-bottom:1px solid var(--border);
+  flex-shrink:0;flex-wrap:wrap;row-gap:6px
+}
+.topbar h1{font-size:15px;font-weight:600;white-space:nowrap}
+.spacer{flex:1;min-width:4px}
+.back{
+  display:flex;align-items:center;gap:5px;text-decoration:none;
+  color:var(--muted);font-size:13px;padding:4px 8px;border-radius:6px;transition:.15s
+}
+.back:hover{background:var(--btn-hover);color:var(--text)}
+.badge{
+  background:var(--badge-bg);color:#fff;font-size:10px;
+  padding:2px 9px;border-radius:20px;font-weight:600;letter-spacing:.3px;cursor:default
+}
+.theme-btn{
+  background:none;border:none;cursor:pointer;font-size:16px;
+  padding:5px;border-radius:6px;color:var(--muted);line-height:1;transition:.15s
+}
+.theme-btn:hover{background:var(--btn-hover);color:var(--text)}
+
+/* ===== ACTION BAR ===== */
+.actbar{
+  display:flex;align-items:center;gap:6px;
+  padding:6px 16px;
+  background:var(--panel);border-bottom:1px solid var(--border);
+  flex-shrink:0;flex-wrap:wrap
+}
+.btn{
+  padding:4px 12px;border-radius:6px;font-size:12px;
+  border:1px solid var(--btn-border);background:var(--btn-bg);color:var(--btn-text);
+  cursor:pointer;font-weight:500;transition:.12s;display:flex;align-items:center;gap:3px;
+  white-space:nowrap
+}
+.btn:hover{background:var(--btn-hover)}
+.btn:active{transform:scale(.96)}
+.stats{font-size:11px;color:var(--muted);margin-left:auto;white-space:nowrap}
+
+/* ===== SPLIT PANES ===== */
+.panes{
+  display:flex;flex:1;overflow:hidden;position:relative
+}
+.pane{
+  flex:1;overflow:hidden;display:flex;flex-direction:column
+}
+.pane + .pane{
+  border-left:1px solid var(--border)
+}
+
+.pane-label{
+  font-size:10px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;
+  color:var(--muted);padding:5px 14px;
+  background:var(--panel);border-bottom:1px solid var(--border);
+  flex-shrink:0
+}
+
+/* ===== EDITOR TEXTAREA ===== */
+#editor{
+  flex:1;width:100%;padding:20px 24px;
+  background:var(--editor-bg);color:var(--text);
+  border:none;outline:none;resize:none;
+  font-family:"SF Mono","Fira Code","Consolas","Courier New",monospace;
+  font-size:14px;line-height:1.8;
+  tab-size:4;
+  overflow-y:auto;
+  transition:background .2s
+}
+#editor::placeholder{color:var(--muted);opacity:.5}
+
+/* ===== PREVIEW ===== */
+#preview{
+  flex:1;padding:20px 28px;
+  background:var(--preview-bg);
+  overflow-y:auto;
+  font-size:15px;line-height:1.8;
+  word-wrap:break-word;
+  transition:background .2s
+}
+
+/* ===== PREVIEW STYLES ===== */
+#preview h1{font-size:26px;font-weight:700;color:var(--heading);margin:.3em 0 .5em;border-bottom:1px solid var(--border);padding-bottom:.35em}
+#preview h2{font-size:21px;font-weight:600;color:var(--heading);margin:.5em 0 .4em;border-bottom:1px solid var(--border);padding-bottom:.3em}
+#preview h3{font-size:18px;font-weight:600;color:var(--heading);margin:.5em 0 .3em}
+#preview h4{font-size:16px;font-weight:600;color:var(--heading);margin:.4em 0 .2em}
+#preview h5,#preview h6{font-size:14px;font-weight:600;color:var(--heading);margin:.4em 0 .2em}
+#preview p{margin:0 0 .8em}
+#preview ul,#preview ol{padding-left:1.8em;margin:0 0 .8em}
+#preview li{margin:4px 0}
+#preview code{
+  font-family:"SF Mono","Fira Code","Consolas",monospace;
+  font-size:.85em;background:var(--code-bg);
+  padding:2px 6px;border-radius:5px;border:1px solid var(--border)
+}
+#preview pre{
+  background:var(--code-bg);padding:16px;border-radius:8px;
+  overflow-x:auto;margin:0 0 1em;border:1px solid var(--border)
+}
+#preview pre code{background:none;padding:0;border:none;font-size:13px;border-radius:0}
+#preview blockquote{
+  border-left:3px solid var(--quote-border);
+  padding:8px 16px;margin:0 0 .8em;
+  background:var(--quote-bg);border-radius:0 6px 6px 0
+}
+#preview blockquote>p{margin:0;color:var(--muted)}
+#preview table{border-collapse:collapse;width:100%;margin:0 0 1em;font-size:.93em}
+#preview th{background:var(--table-head);font-weight:600;padding:8px 12px;border:1px solid var(--border)}
+#preview td{padding:7px 12px;border:1px solid var(--border)}
+#preview tr:nth-child(even)>td{background:var(--table-even)}
+#preview a{color:var(--link);text-decoration:none}
+#preview a:hover{text-decoration:underline}
+#preview img{max-width:100%;border-radius:8px;margin:8px 0;display:block}
+#preview hr{border:none;border-top:1px solid var(--border);margin:1.2em 0}
+#preview del{color:var(--muted)}
+#preview input[type=checkbox]{margin-right:6px;cursor:default;pointer-events:none}
+#preview strong{color:var(--heading)}
+
+.empty-hint{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  height:100%;color:var(--muted);font-size:13px;gap:8px;opacity:.6
+}
+.empty-hint .icon{font-size:36px}
+
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--scrollbar);border-radius:3px}
+
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+  background:#333;color:#fff;
+  padding:8px 20px;border-radius:8px;font-size:12px;z-index:999;
+  opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap
+}
+.toast.show{opacity:1}
+
+@media(max-width:680px){
+  .panes{flex-direction:column}
+  .pane+.pane{border-left:none;border-top:1px solid var(--border)}
+}
+</style>
+</head>
+<body data-theme="">
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <a class="back" href="/">← Brad工具箱</a>
+  <h1>📝 Markdown 编辑器</h1>
+  <span class="badge">Live ✅</span>
+  <span class="spacer"></span>
+  <button class="theme-btn" id="theme-btn" onclick="toggleTheme()" title="切换深色/浅色">🌙</button>
+</div>
+
+<!-- ACTION BAR -->
+<div class="actbar">
+  <button class="btn" onclick="loadSample()">📄 示例</button>
+  <button class="btn" onclick="clearAll()">🗑 清空</button>
+  <button class="btn" onclick="downloadMD()">⬇ 下载 MD</button>
+  <button class="btn" onclick="exportHTML()">🌐 导出 HTML</button>
+  <span class="stats" id="stats">0 行 · 0 词 · 0 字符</span>
+</div>
+
+<!-- SPLIT PANES -->
+<div class="panes">
+  <!-- LEFT: editor -->
+  <div class="pane">
+    <div class="pane-label">✏️ 编辑</div>
+    <textarea id="editor" spellcheck="false" placeholder="在此输入 Markdown..."></textarea>
+  </div>
+
+  <!-- RIGHT: preview -->
+  <div class="pane">
+    <div class="pane-label">👁 预览</div>
+    <div id="preview">
+      <div class="empty-hint">
+        <div class="icon">📄</div>
+        <div>实时预览区</div>
+        <div style="font-size:11px">左侧输入，右侧渲染</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// =====================================================
+// Markdown 渲染器（纯内置，零依赖，行级解析）
+// =====================================================
+function mdRender(src) {
+  if (!src || !src.trim()) return '';
+
+  var lines = src.split('\n');
+  var out = [];
+  var i = 0;
+
+  while (i < lines.length) {
+    var ln = lines[i];
+    var trimmed = ln.trim();
+
+    // 空行
+    if (!trimmed) { out.push(''); i++; continue; }
+
+    // 代码块（``` 或 ~~~）— 按行检测，最可靠
+    var fence = trimmed.match(/^([`~]{3,})\s*(\w*)/);
+    if (fence) {
+      var marker = fence[1];
+      var lang = fence[2] || '';
+      var codeLines = [];
+      i++;
+      while (i < lines.length) {
+        if (lines[i].trim().startsWith(marker)) { i++; break; }
+        codeLines.push(lines[i]);
+        i++;
+      }
+      out.push('<pre><code' + (lang ? ' class="lang-' + esc(lang) + '"' : '') + '>'
+        + esc(codeLines.join('\n')) + '</code></pre>');
+      continue;
+    }
+
+    // 水平线
+    if (/^(-{3,}|\*{3,}|_{3,})\s*$/.test(trimmed)) { out.push('<hr>'); i++; continue; }
+
+    // 标题
+    var hm = trimmed.match(/^(#{1,6})\s+(.*)/);
+    if (hm) {
+      out.push('<h' + hm[1].length + '>' + inline(hm[2]) + '</h' + hm[1].length + '>');
+      i++; continue;
+    }
+
+    // 引用块
+    if (/^>\s?/.test(ln)) {
+      var ql = [];
+      while (i < lines.length && /^>\s?/.test(lines[i])) {
+        ql.push(lines[i].replace(/^>\s?/, '')); i++;
+      }
+      out.push('<blockquote><p>' + ql.map(inline).join('<br>') + '</p></blockquote>');
+      continue;
+    }
+
+    // 表格（下一行是分隔线）
+    if (i + 1 < lines.length && /^\|?[\s\-|:]+\|/.test(lines[i + 1])) {
+      var hdrs = splitRow(ln); i += 2;
+      var tbody = '';
+      while (i < lines.length && /^\|/.test(lines[i])) {
+        var cells = splitRow(lines[i]);
+        tbody += '<tr>' + cells.map(function(c){ return '<td>' + inline(c.trim()) + '</td>'; }).join('') + '</tr>';
+        i++;
+      }
+      out.push('<table><thead><tr>'
+        + hdrs.map(function(h){ return '<th>' + inline(h.trim()) + '</th>'; }).join('')
+        + '</tr></thead><tbody>' + tbody + '</tbody></table>');
+      continue;
+    }
+
+    // 无序列表 + 任务列表
+    if (/^[ \t]*[-*]\s/.test(ln)) {
+      var items = '';
+      while (i < lines.length && /^[ \t]*[-*]\s/.test(lines[i])) {
+        var m = lines[i].match(/^[ \t]*[-*]\s(.*)/);
+        var ct = m[1];
+        if (/^\[x\]\s/i.test(ct)) {
+          ct = ct.replace(/^\[x\]\s/i, '');
+          items += '<li style="list-style:none;padding-left:0"><input type="checkbox" checked disabled> ' + inline(ct) + '</li>';
+        } else if (/^\[ \]\s/.test(ct)) {
+          ct = ct.replace(/^\[ \]\s/, '');
+          items += '<li style="list-style:none;padding-left:0"><input type="checkbox" disabled> ' + inline(ct) + '</li>';
+        } else {
+          items += '<li>' + inline(ct) + '</li>';
+        }
+        i++;
+      }
+      out.push('<ul>' + items + '</ul>');
+      continue;
+    }
+
+    // 有序列表
+    if (/^\d+\.\s/.test(ln)) {
+      var ol = '';
+      while (i < lines.length && /^\d+\.\s/.test(lines[i])) {
+        ol += '<li>' + inline(lines[i].replace(/^\d+\.\s/, '')) + '</li>';
+        i++;
+      }
+      out.push('<ol>' + ol + '</ol>');
+      continue;
+    }
+
+    // 段落（收集连续非空行）
+    var pl = [];
+    while (i < lines.length && lines[i].trim()
+      && !/^(#{1,6}\s|>\s?|[ \t]*[-*]\s|\d+\.\s)/.test(lines[i])
+      && !/^(-{3,}|\*{3,}|_{3,})\s*$/.test(lines[i].trim())) {
+      pl.push(lines[i]); i++;
+    }
+    if (pl.length) {
+      out.push('<p>' + pl.map(inline).join('<br>') + '</p>');
+    } else {
+      out.push(inline(ln)); i++;
+    }
+  }
+
+  return out.join('\n');
+}
+
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function splitRow(r) { return r.replace(/^\||\|$/g, '').split('|'); }
+function inline(s) {
+  // 行内代码
+  s = s.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+  // 图片（先于链接）
+  s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" loading="lazy">');
+  // 链接
+  s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  // 粗斜体
+  s = s.replace(/\*\*\*([^*\n]+)\*\*\*/g, '<strong><em>$1</em></strong>');
+  s = s.replace(/___([^_\n]+)___/g, '<strong><em>$1</em></strong>');
+  // 粗体
+  s = s.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/__([^_\n]+)__/g, '<strong>$1</strong>');
+  // 斜体
+  s = s.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+  s = s.replace(/_([^_\n]+)_/g, '<em>$1</em>');
+  // 删除线
+  s = s.replace(/~~([^~\n]+)~~/g, '<del>$1</del>');
+  // 裸链接
+  s = s.replace(/(^|[\s(<])(https?:\/\/[^\s)>]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+  return s;
+}
+
+// =====================================================
+// 核心渲染
+// =====================================================
+var editor = document.getElementById('editor');
+var preview = document.getElementById('preview');
+var stats  = document.getElementById('stats');
+
+var renderTimer = null;
+function scheduleRender() {
+  clearTimeout(renderTimer);
+  renderTimer = setTimeout(doRender, 80);
+}
+
+function doRender() {
+  var text = editor.value;
+
+  // 统计
+  var chars = text.length;
+  var words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  var lineCount = text ? text.split('\n').length : 0;
+  stats.textContent = lineCount + ' 行 · ' + words + ' 词 · ' + chars + ' 字符';
+
+  if (!text.trim()) {
+    preview.innerHTML = '<div class="empty-hint"><div class="icon">📄</div><div>实时预览区</div><div style="font-size:11px">左侧输入，右侧渲染</div></div>';
+    return;
+  }
+  try {
+    preview.innerHTML = mdRender(text);
+  } catch(e) {
+    preview.innerHTML = '<p style="color:#f85149">⚠ 渲染出错：' + esc(e.message || '') + '</p>';
+  }
+}
+
+editor.addEventListener('input', scheduleRender);
+editor.addEventListener('keydown', function(e) {
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    var s = editor.selectionStart, end = editor.selectionEnd;
+    editor.value = editor.value.slice(0, s) + '  ' + editor.value.slice(end);
+    editor.selectionStart = editor.selectionEnd = s + 2;
+    scheduleRender();
+  }
+});
+
+// =====================================================
+// 滚动同步
+// =====================================================
+var syncingLeft = false, syncingRight = false;
+editor.addEventListener('scroll', function() {
+  if (syncingRight) return;
+  syncingLeft = true;
+  var pct = editor.scrollTop / (editor.scrollHeight - editor.clientHeight || 1);
+  preview.scrollTop = pct * (preview.scrollHeight - preview.clientHeight);
+  setTimeout(function(){ syncingLeft = false; }, 50);
+});
+preview.addEventListener('scroll', function() {
+  if (syncingLeft) return;
+  syncingRight = true;
+  var pct = preview.scrollTop / (preview.scrollHeight - preview.clientHeight || 1);
+  editor.scrollTop = pct * (editor.scrollHeight - editor.clientHeight);
+  setTimeout(function(){ syncingRight = false; }, 50);
+});
+
+// =====================================================
+// 示例文档
+// =====================================================
+var SAMPLE = '# 🎯 Markdown 新手教程\n\nMarkdown 是一种**简单易学**的标记语言，左边写，右边实时渲染。\n\n---\n\n## 一、标题\n\n用 `#` 号控制标题大小（后面加一个空格）：\n\n# 一级标题\n## 二级标题\n### 三级标题\n#### 四级标题\n##### 五级标题\n###### 六级标题\n\n> 提示：`#` 后面必须加一个空格\n\n---\n\n## 二、文本样式\n\n| 效果 | 写法 |\n|------|------|\n| **粗体** | `**文字**` |\n| *斜体* | `*文字*` |\n| ***粗斜体*** | `***文字***` |\n| ~~删除线~~ | `~~文字~~` |\n| `行内代码` | 反引号包裹 |\n\n---\n\n## 三、列表\n\n**无序列表**（`-` 开头）：\n\n- 苹果\n- 香蕉\n- 橘子\n\n**有序列表**（数字+点）：\n\n1. 打开冰箱\n2. 放入大象\n3. 关上冰箱\n\n**任务列表**：\n\n- [x] 已完成\n- [ ] 未完成\n\n---\n\n## 四、代码\n\n行内代码：运行 `npm install`\n\n代码块：\n\n```python\ndef greet(name):\n    print(f"你好, {name}!")\n\ngreet("小白")\n```\n\n```javascript\nconst arr = [1, 2, 3];\narr.forEach(n => console.log(n));\n```\n\n---\n\n## 五、引用\n\n> 这是引用文字\n> 可以写多行\n\n---\n\n## 六、表格\n\n| 姓名 | 年龄 | 爱好 |\n|------|------|------|\n| 小明 | 18 | 🏀 篮球 |\n| 小红 | 20 | 🎨 画画 |\n| 你 | — | 📝 Markdown |\n\n---\n\n## 七、链接和图片\n\n- [Brad工具箱](https://bradtool.55513405.xyz/)\n\n![示例图片](https://picsum.photos/500/180?random=7)\n\n---\n\n> 💡 左边写，右边看效果，改坏了点「示例」一键恢复！';
+
+function loadSample() {
+  editor.value = SAMPLE;
+  doRender();
+  editor.focus();
+  showToast('✅ 已加载示例文档');
+}
+function clearAll() {
+  editor.value = '';
+  doRender();
+  editor.focus();
+  showToast('🗑 已清空');
+}
+function downloadMD() {
+  if (!editor.value.trim()) { showToast('⚠️ 内容为空'); return; }
+  var blob = new Blob([editor.value], { type: 'text/markdown;charset=utf-8' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'doc_' + new Date().toISOString().slice(0, 10) + '.md';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('⬇ 已下载 .md');
+}
+function exportHTML() {
+  if (!editor.value.trim()) { showToast('⚠️ 内容为空'); return; }
+  var html;
+  try { html = mdRender(editor.value); } catch(e) { showToast('⚠️ 导出失败'); return; }
+  var full = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>导出文档</title>'
+    + '<style>body{font-family:-apple-system,sans-serif;max-width:800px;margin:40px auto;padding:0 20px;'
+    + 'line-height:1.8;color:#24292f}h1,h2{border-bottom:1px solid #d0d7de;padding-bottom:.3em}'
+    + 'code{background:#f6f8fa;padding:2px 6px;border-radius:4px;font-size:13px;border:1px solid #d0d7de}'
+    + 'pre{background:#f6f8fa;padding:16px;border-radius:8px;overflow-x:auto}'
+    + 'pre code{background:none;padding:0;border:none}'
+    + 'blockquote{border-left:3px solid #0969da;padding:8px 16px;margin:0 0 1em;'
+    + 'background:#f0f7ff;border-radius:0 6px 6px 0}'
+    + 'table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid #d0d7de;padding:8px 12px}'
+    + 'th{background:#f6f8fa}tr:nth-child(even) td{background:#f6f8fa}'
+    + 'img{max-width:100%;border-radius:8px}hr{border:none;border-top:1px solid #d0d7de;margin:1.5em 0}'
+    + '</style></head><body>' + html + '</body></html>';
+  var blob = new Blob([full], { type: 'text/html;charset=utf-8' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'export_' + new Date().toISOString().slice(0, 10) + '.html';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('🌐 已导出 HTML');
+}
+
+// =====================================================
+// Toast & Theme
+// =====================================================
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(function(){ t.classList.remove('show'); }, 2200);
+}
+
+function initTheme() {
+  var saved = localStorage.getItem('md-theme');
+  var btn = document.getElementById('theme-btn');
+  var isDark = saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.body.setAttribute('data-theme', isDark ? '' : 'light');
+  btn.textContent = isDark ? '☀️' : '🌙';
+  if (!isDark) document.body.setAttribute('data-theme', 'light');
+}
+function toggleTheme() {
+  var isLight = document.body.getAttribute('data-theme') === 'light';
+  var btn = document.getElementById('theme-btn');
+  if (isLight) {
+    document.body.removeAttribute('data-theme');
+    localStorage.setItem('md-theme', 'dark');
+    btn.textContent = '☀️';
+  } else {
+    document.body.setAttribute('data-theme', 'light');
+    localStorage.setItem('md-theme', 'light');
+    btn.textContent = '🌙';
+  }
+}
+
+// 启动
+initTheme();
+</script>
+</body>
+</html>

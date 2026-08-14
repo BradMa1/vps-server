@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brad工具箱</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --bg:#f0f2f5;--text:#333;--title:#1a1a2e;--muted:#888;
+    --card-bg:#fff;--card-shadow:0 2px 8px rgba(0,0,0,.08);
+    --card-hover-shadow:0 4px 16px rgba(0,0,0,.12);
+    --icon-blue-bg:#eef1ff;--icon-green-bg:#e6f7e6;
+    --icon-purple-bg:#f3e6ff;--icon-orange-bg:#fff3e0;
+    --icon-teal-bg:#e0f7f4;--icon-red-bg:#ffe8e8;
+    --arrow:#ccc;--border:transparent;
+    --btn-hover:#f0f0f0
+  }
+  [data-theme="dark"]{
+    --bg:#111827;--text:#d1d5db;--title:#e5e7eb;--muted:#9ca3af;
+    --card-bg:#1f2937;--card-shadow:0 2px 8px rgba(0,0,0,.3);
+    --card-hover-shadow:0 4px 16px rgba(0,0,0,.5);
+    --icon-blue-bg:#1e3a5f;--icon-green-bg:#064e3b;
+    --icon-purple-bg:#3b1f5f;--icon-orange-bg:#5f3e1e;
+    --icon-teal-bg:#0d3d3a;--icon-red-bg:#5f1e2e;
+    --arrow:#555;--border:#374151;
+    --btn-hover:#374151
+  }
+  body{
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--text);min-height:100vh;
+    display:flex;align-items:center;justify-content:center;padding:20px;
+    transition:background .2s,color .2s
+  }
+  .container{max-width:860px;width:100%}
+
+  /* header */
+  .header-row{display:flex;align-items:center;justify-content:center;margin-bottom:8px;gap:12px}
+  .header-row h1{font-size:24px;color:var(--title);transition:color .2s}
+  .theme-btn{
+    background:none;border:none;cursor:pointer;font-size:18px;
+    padding:6px;border-radius:8px;transition:all .15s;color:var(--muted);line-height:1
+  }
+  .theme-btn:hover{background:var(--btn-hover);color:var(--title)}
+
+  .sub{text-align:center;color:var(--muted);font-size:14px;margin-bottom:28px}
+
+  /* 两栏网格 */
+  .card-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:16px;
+  }
+  @media(max-width:600px){
+    .card-grid{grid-template-columns:1fr}
+  }
+
+  /* 分类标题 */
+  .section-label{
+    grid-column:1/-1;
+    font-size:13px;font-weight:600;text-transform:uppercase;
+    letter-spacing:.08em;color:var(--muted);margin-top:12px;
+    padding:0 4px 8px;border-bottom:1px solid var(--border);
+    transition:color .2s,border-color .2s
+  }
+
+  .card{
+    background:var(--card-bg);border-radius:14px;padding:24px;
+    box-shadow:var(--card-shadow);margin-bottom:16px;
+    display:flex;align-items:center;gap:16px;cursor:pointer;
+    transition:all .2s;text-decoration:none;color:inherit;
+    border:1px solid var(--border)
+  }
+  .card:hover{transform:translateY(-2px);box-shadow:var(--card-hover-shadow)}
+  .card .icon{
+    width:52px;height:52px;border-radius:12px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:24px;flex-shrink:0;transition:background .2s
+  }
+  .card .info h2{font-size:17px;margin-bottom:4px}
+  .card .info p{font-size:13px;color:var(--muted);line-height:1.4}
+  .icon-blue{background:var(--icon-blue-bg);color:#4361ee}
+  .icon-green{background:var(--icon-green-bg);color:#389e0d}
+  .icon-purple{background:var(--icon-purple-bg);color:#7c3aed}
+  .icon-orange{background:var(--icon-orange-bg);color:#e65100}
+  .icon-teal{background:var(--icon-teal-bg);color:#0d9488}
+  .icon-red{background:var(--icon-red-bg);color:#e63946}
+  .card .arrow{font-size:20px;color:var(--arrow);margin-left:auto;transition:color .2s}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header-row">
+    <h1>🔧 Brad工具箱</h1>
+    <button class="theme-btn" id="theme-btn" onclick="toggleTheme()" title="切换深色/浅色模式">🌙</button>
+  </div>
+  <p class="sub">选择要使用的工具</p>
+
+  <div class="card-grid">
+
+  <div class="section-label">🧰 自有项目</div>
+
+  <a class="card" href="/json2csv/">
+    <div class="icon icon-red">📄</div>
+    <div class="info">
+      <h2>JSON 转 CSV</h2>
+      <p>支持多JSON合并 · 嵌套展开 · 预览 · 下载/复制</p>
+    </div>
+    <span class="arrow">→</span>
+  </a>
+
+  <a class="card" href="/overtime/" onclick="return checkAuth(this)">
+    <div class="icon icon-blue">📊</div>
+    <div class="info">
+      <h2>加班统计</h2>
+      <p>月历视图 · 记录每人加班 · G1/G2 小时统计 · 多人在线编辑</p>
+    </div>
+    <span class="arrow">→</span>
+  </a>
+
+  <a class="card" href="/salary/">
+    <div class="icon icon-green">💰</div>
+    <div class="info">
+      <h2>薪资计算器</h2>
+      <p>底薪+绩效 · 加班费计算 · 出差/餐补 · 美元汇率换算</p>
+    </div>
+    <span class="arrow">→</span>
+  </a>
+
+  <a class="card" href="/qrcode/">
+    <div class="icon icon-purple">📱</div>
+    <div class="info">
+      <h2>二维码生成器</h2>
+      <p>文本/链接生成二维码 · 可调大小颜色 · 下载 PNG · 历史记录</p>
+    </div>
+    <span class="arrow">→</span>
+  </a>
+
+  <a class="card" href="/diff/">
+    <div class="icon icon-teal">📄</div>
+    <div class="info">
+      <h2>文本对比</h2>
+      <p>文件/文件夹对比 · 字符级高亮 · 深色模式 · 忽略空白 · 下载 .diff</p>
+    </div>
+    <span class="arrow">→</span>
+  </a>
+
+  <a class="card" href="/markdown/">
+    <div class="icon" style="background:var(--icon-purple-bg);color:#7c3aed">📝</div>
+    <div class="info">
+      <h2>Markdown 编辑器</h2>
+      <p>实时渲染预览 · 同步滚动 · 导出 HTML/MD · 深色模式 · 示例文档</p>
+    </div>
+    <span class="arrow">→</span>
+  </a>
+
+  <a class="card" href="/rename/">
+    <div class="icon icon-orange">🗂️</div>
+    <div class="info">
+      <h2>批量重命名工具</h2>
+      <p>拖拽上传/路径输入 · 时间戳编号 · 查找替换 · 序列编号 · 正则替换</p>
+    </div>
+    <span class="arrow">→</span>
+  </a>
+
+  </div>
+
+  <div class="card-grid" style="margin-top:8px">
+
+  <div class="section-label">🔗 调用项目</div>
+
+  <a class="card" href="https://tools.pdf24.org/zh/" target="_blank" rel="noopener noreferrer">
+    <div class="icon icon-orange">📃</div>
+    <div class="info">
+      <h2>PDF24 工具箱</h2>
+      <p>合并·拆分·压缩·转换·编辑PDF · 图片互转 · 水印·加密  ⧉</p>
+    </div>
+    <span class="arrow">↗</span>
+  </a>
+
+  </div>
+
+</div>
+<script>
+// 与 diff 工具共用同一个主题设置
+function initTheme() {
+  const saved = localStorage.getItem('diff-theme');
+  if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    document.getElementById('theme-btn').textContent = '☀️';
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+    document.getElementById('theme-btn').textContent = '🌙';
+  }
+}
+function toggleTheme() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  if (isDark) {
+    document.documentElement.removeAttribute('data-theme');
+    localStorage.setItem('diff-theme', 'light');
+    document.getElementById('theme-btn').textContent = '🌙';
+  } else {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    localStorage.setItem('diff-theme', 'dark');
+    document.getElementById('theme-btn').textContent = '☀️';
+  }
+}
+initTheme();
+</script>
+</body>
+</html>

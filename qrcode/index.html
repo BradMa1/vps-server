@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>二维码生成器</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f5f7;color:#1a1a2e;padding:20px;min-height:100vh}
+  .container{max-width:520px;margin:20px auto}
+
+  .header{display:flex;align-items:center;gap:10px;margin-bottom:20px}
+  .header h1{font-size:20px;font-weight:700}
+  .header .back{text-decoration:none;color:#4361ee;font-size:14px;font-weight:500}
+
+  .card{background:#fff;border-radius:14px;padding:24px;box-shadow:0 1px 4px rgba(0,0,0,.06);margin-bottom:14px}
+
+  .row{display:flex;gap:8px;margin-bottom:14px}
+  .row input{flex:1;padding:10px 14px;border:1px solid #ddd;border-radius:8px;font-size:14px;outline:0;transition:border .12s}
+  .row input:focus{border-color:#4361ee}
+  .row .gen{padding:10px 22px;border:none;border-radius:8px;background:#4361ee;color:#fff;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .row .gen:hover{opacity:.9}
+
+  .opts{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .opts label{font-size:13px;color:#555;display:flex;align-items:center;gap:4px;cursor:pointer}
+  .opts select{padding:4px 8px;border:1px solid #ddd;border-radius:6px;font-size:12px;outline:0}
+  .opts input[type="color"]{width:28px;height:28px;border:1px solid #ddd;border-radius:6px;padding:1px;cursor:pointer}
+
+  .qr-wrap{display:flex;flex-direction:column;align-items:center;padding:20px 0;min-height:200px;justify-content:center}
+  .qr-wrap .placeholder{color:#adb5bd;font-size:14px}
+  .qr-wrap #qrEl{margin:10px 0}
+  .qr-wrap .hint{font-size:12px;color:#888;margin-top:8px}
+
+  .actions{display:flex;gap:10px;justify-content:center;margin-top:4px}
+  .actions button{padding:8px 20px;border:none;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;transition:all .12s}
+  .actions .dwn{background:#4361ee;color:#fff}
+  .actions .dwn:hover{opacity:.9}
+  .actions .cpy{background:#f0f0f0;color:#333}
+  .actions .cpy:hover{background:#e0e0e0}
+
+  .history{margin-top:8px}
+  .history .h-title{font-size:13px;color:#888;margin-bottom:6px;display:flex;justify-content:space-between}
+  .history .h-title .clr{background:none;border:none;color:#e63946;font-size:12px;cursor:pointer;text-decoration:underline}
+  .history .h-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:#f8f9ff;margin-bottom:4px;cursor:pointer;transition:background .1s}
+  .history .h-item:hover{background:#eef0ff}
+  .history .h-item .ht{flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .history .h-item .hd{font-size:10px;color:#adb5bd;white-space:nowrap}
+  .history .h-item .hx{cursor:pointer;color:#ccc;font-size:14px}
+  .history .h-item .hx:hover{color:#e63946}
+
+  @media(max-width:500px){
+    .container{margin:10px auto}
+    .card{padding:16px}
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <a class="back" href="/">← 返回</a>
+    <h1>二维码生成器</h1>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <input id="txtInput" placeholder="输入文字或链接..." autofocus>
+      <button class="gen" id="genBtn">生成</button>
+    </div>
+
+    <div class="opts">
+      <label>尺寸 <select id="sizeSel">
+        <option value="200">小 200px</option>
+        <option value="280" selected>中 280px</option>
+        <option value="360">大 360px</option>
+      </select></label>
+      <label>前景色 <input type="color" id="fgColor" value="#1a1a2e"></label>
+      <label>背景色 <input type="color" id="bgColor" value="#ffffff"></label>
+    </div>
+
+    <div class="qr-wrap" id="qrWrap">
+      <div class="placeholder">输入内容后点击生成</div>
+      <div id="qrEl"></div>
+      <div class="hint" id="qrHint"></div>
+    </div>
+
+    <div class="actions">
+      <button class="dwn" id="dwnBtn">📥 下载 PNG</button>
+      <button class="cpy" id="cpyBtn">📋 复制内容</button>
+    </div>
+  </div>
+
+  <div class="card history" id="historyCard" style="display:none">
+    <div class="h-title">
+      <span>历史记录</span>
+      <button class="clr" id="clrHistory">清除</button>
+    </div>
+    <div id="histList"></div>
+  </div>
+</div>
+
+<script>
+var qr = null;
+
+function gen() {
+  var txt = document.getElementById('txtInput').value.trim();
+  if (!txt) { alert('请输入内容'); return; }
+
+  var size = parseInt(document.getElementById('sizeSel').value);
+  var fg = document.getElementById('fgColor').value;
+  var bg = document.getElementById('bgColor').value;
+
+  var wrap = document.getElementById('qrEl');
+  wrap.innerHTML = '';
+
+  // Fix: qrcodejs uses innerHTML to render, need to clear and recreate
+  qr = new QRCode(wrap, {
+    text: txt,
+    width: size,
+    height: size,
+    colorDark: fg,
+    colorLight: bg,
+    correctLevel: QRCode.CorrectLevel.H
+  });
+
+  document.getElementById('qrWrap').querySelector('.placeholder').style.display = 'none';
+  document.getElementById('qrHint').textContent = '内容：' + txt.slice(0, 40) + (txt.length > 40 ? '…' : '');
+
+  saveHistory(txt);
+}
+
+function download() {
+  var img = document.querySelector('#qrEl img');
+  if (!img) { alert('请先生成二维码'); return; }
+  var a = document.createElement('a');
+  a.href = img.src;
+  a.download = 'qrcode.png';
+  a.click();
+}
+
+function copyText() {
+  var txt = document.getElementById('txtInput').value.trim();
+  if (!txt) { alert('请输入内容'); return; }
+  navigator.clipboard.writeText(txt).then(function() {
+    document.getElementById('cpyBtn').textContent = '✅ 已复制';
+    setTimeout(function() { document.getElementById('cpyBtn').textContent = '📋 复制内容'; }, 1500);
+  }).catch(function() { alert('复制失败'); });
+}
+
+// Enter to generate
+document.getElementById('txtInput').onkeydown = function(e) {
+  if (e.key === 'Enter') gen();
+};
+document.getElementById('genBtn').onclick = gen;
+document.getElementById('dwnBtn').onclick = download;
+document.getElementById('cpyBtn').onclick = copyText;
+
+// Regenerate on option change
+document.getElementById('sizeSel').onchange = gen;
+document.getElementById('fgColor').onchange = gen;
+document.getElementById('bgColor').onchange = gen;
+
+// ========== History ==========
+function saveHistory(txt) {
+  var h = JSON.parse(localStorage.getItem('qr_history') || '[]');
+  h = h.filter(function(t) { return t !== txt; });
+  h.unshift(txt);
+  if (h.length > 20) h = h.slice(0, 20);
+  localStorage.setItem('qr_history', JSON.stringify(h));
+  renderHistory();
+}
+
+function renderHistory() {
+  var h = JSON.parse(localStorage.getItem('qr_history') || '[]');
+  var card = document.getElementById('historyCard');
+  var list = document.getElementById('histList');
+  if (h.length === 0) { card.style.display = 'none'; return; }
+  card.style.display = 'block';
+  list.innerHTML = h.map(function(t, i) {
+    var s = t.length > 30 ? t.slice(0, 30) + '…' : t;
+    return '<div class="h-item" onclick="regen(\'' + t.replace(/'/g, "\\'") + '\')">' +
+      '<span class="ht">' + s + '</span>' +
+      '<span class="hd">#' + (i + 1) + '</span>' +
+      '<span class="hx" onclick="event.stopPropagation();delHist(' + i + ')">×</span></div>';
+  }).join('');
+}
+
+function regen(txt) {
+  document.getElementById('txtInput').value = txt;
+  gen();
+}
+
+function delHist(i) {
+  var h = JSON.parse(localStorage.getItem('qr_history') || '[]');
+  h.splice(i, 1);
+  localStorage.setItem('qr_history', JSON.stringify(h));
+  renderHistory();
+}
+
+document.getElementById('clrHistory').onclick = function() {
+  if (!confirm('清除所有历史记录？')) return;
+  localStorage.removeItem('qr_history');
+  renderHistory();
+};
+
+renderHistory();
+</script>
+</body>
+</html>
