@@ -37,6 +37,8 @@
   .legend .dot{width:12px;height:12px;border-radius:3px;display:inline-block;vertical-align:middle}
   .legend .g1{background:#e3f2fd;border:1px solid #4361ee}
   .legend .g2{background:#fce4ec;border:1px solid #e63946}
+  .legend .g3{background:#f3e8ff;border:1px solid #9b59b6}
+  .legend .rest{background:#f1f3f5;border:1px solid #adb5bd}
 
   /* Calendar */
   .cal{background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06)}
@@ -50,12 +52,14 @@
   .day.tdy{box-shadow:inset 0 0 0 2px #4361ee}
   .day.g1-bg{background:#f0f4ff}
   .day.g2-bg{background:#fff5f7}
+  .day.g3-bg{background:#f7f0ff}
 
   .day .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
   .day .top .num{font-size:13px;font-weight:600}
   .day .top .badge{font-size:10px;padding:0 6px;border-radius:8px;font-weight:600;color:#fff}
   .day .top .badge.g1-b{background:#4361ee}
   .day .top .badge.g2-b{background:#e63946}
+  .day .top .badge.g3-b{background:#9b59b6}
   .day .top .badge.rest-b{background:#adb5bd}
 
   .day .ppl{display:flex;flex-wrap:wrap;gap:2px}
@@ -78,6 +82,9 @@
   .modal.show{display:flex}
   .modal .box{background:#fff;border-radius:14px;padding:20px;width:340px;max-width:90vw;box-shadow:0 10px 40px rgba(0,0,0,.15)}
   .modal .box h3{font-size:16px;margin-bottom:12px}
+  .modal .g3toggle{margin-bottom:10px}
+  .modal .g3btn{border:1px dashed #9b59b6;background:#f7f0ff;color:#9b59b6;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:12px;width:100%;transition:all .1s}
+  .modal .g3btn.on{border-style:solid;background:#9b59b6;color:#fff}
   .modal .box .ops{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
   .modal .box .ops label{display:flex;align-items:center;gap:5px;font-size:14px;cursor:pointer;padding:4px 10px;border-radius:8px;background:#f5f5f5;transition:background .1s}
   .modal .box .ops label:has(input:checked){background:#eef0ff;color:#4361ee;font-weight:600}
@@ -128,7 +135,8 @@
   <div class="legend">
     <span><span class="dot g1"></span> G1 · 1.5倍（弹窗可设小时数）</span>
     <span><span class="dot g2"></span> G2 · 2倍（8h/次）</span>
-    <span style="color:#888">周日 · 休</span>
+    <span><span class="dot g3"></span> G3 · 3倍（节假日，手动标记）</span>
+    <span class="rest"><span class="dot rest"></span> 休（周日，调班可记）</span>
     <span style="color:#888">点击日期编辑人员</span>
   </div>
 
@@ -144,6 +152,7 @@
 <div class="modal" id="mdl">
   <div class="box">
     <h3 id="mdlTitle">编辑排班</h3>
+    <div class="g3toggle" id="g3Toggle"></div>
     <div class="ops" id="mdlOps"></div>
     <div class="btns">
       <button class="clr" id="mdlClear">清空当天</button>
@@ -156,9 +165,10 @@
 <script>
 const G2_H = 8;
 const _now = new Date();
-let S = { year: _now.getFullYear(), month: _now.getMonth() + 1, people: [], data: {} };
+let S = { year: _now.getFullYear(), month: _now.getMonth() + 1, people: [], data: {}, overrides: {} };
 // data format: { "2026-06-01": {"张三": 2, "李四": 1} }
-// hours = 加班小时数（G1天=可设，G2天=固定8h）
+// hours = 加班小时数（G1/G3天=可设，G2天=固定8h）；rest(休)天记录按 G1 计
+// overrides format: { "2026-06-07": "g3" } 手动把某天覆盖为 G3（节假日）
 let isAdmin = false;
 let adminPwd = '';
 
@@ -172,6 +182,7 @@ function load() {
       // 只取业务数据，忽略服务器上可能过期的 year/month（视图状态以当前月为准）
       if (Array.isArray(data.people)) S.people = data.people;
       if (data.data && typeof data.data === 'object') S.data = data.data;
+      if (data.overrides && typeof data.overrides === 'object') S.overrides = data.overrides;
       migrateData();
       render();
     })
@@ -182,7 +193,7 @@ function save() {
   fetch('/api/data', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + adminPwd },
-    body: JSON.stringify({ people: S.people, data: S.data })
+    body: JSON.stringify({ people: S.people, data: S.data, overrides: S.overrides })
   }).then(function(r) { if (r.status === 401) { alert('登录已过期'); logout(); } render(); });
 }
 
@@ -200,8 +211,6 @@ function migrateData() {
     }
   }
 }
-
-function getG1H(name) { return S.g1Hours[name] || 2; }
 
 function refreshUI() {
   var bar = document.querySelector('.bar');
@@ -227,11 +236,19 @@ function logout() {
 }
 load();
 
+// 按星期自动判定类型：周日=休，周六=G2，其余=G1
 function otType(y, m, d) {
   const w = new Date(y, m - 1, d).getDay();
   return w === 0 ? 'rest' : w === 6 ? 'g2' : 'g1';
 }
-function otLabel(t) { return t === 'g1' ? 'G1' : t === 'g2' ? 'G2' : '休'; }
+// 实际类型：优先取手动覆盖（overrides），否则按星期
+function effType(y, m, d) {
+  const ds = [y, String(m).padStart(2, '0'), String(d).padStart(2, '0')].join('-');
+  if (S.overrides && S.overrides[ds]) return S.overrides[ds];
+  return otType(y, m, d);
+}
+function otLabel(t) { return t === 'g1' ? 'G1' : t === 'g2' ? 'G2' : t === 'g3' ? 'G3' : '休'; }
+function otRate(t) { return t === 'g1' ? '1.5倍' : t === 'g2' ? '2倍' : t === 'g3' ? '3倍' : '—'; }
 
 function render() {
   document.getElementById('monthLabel').textContent = S.year + '年 ' + S.month + '月';
@@ -278,9 +295,10 @@ function dayCell(day, other, isToday) {
   el.className = 'day';
   if (other) { el.classList.add('om'); return el; }
 
-  const t = otType(S.year, S.month, day);
+  const t = effType(S.year, S.month, day);
   if (t === 'g1') el.classList.add('g1-bg');
   else if (t === 'g2') el.classList.add('g2-bg');
+  else if (t === 'g3') el.classList.add('g3-bg');
   if (isToday) el.classList.add('tdy');
 
   var ds = [S.year, String(S.month).padStart(2, '0'), String(day).padStart(2, '0')].join('-');
@@ -288,7 +306,7 @@ function dayCell(day, other, isToday) {
   // Top: number + badge
   var top = document.createElement('div');
   top.className = 'top';
-  top.innerHTML = '<span class="num">' + day + '</span><span class="badge ' + (t === 'g1' ? 'g1-b' : t === 'g2' ? 'g2-b' : 'rest-b') + '">' + otLabel(t) + '</span>';
+  top.innerHTML = '<span class="num">' + day + '</span><span class="badge ' + (t === 'g1' ? 'g1-b' : t === 'g2' ? 'g2-b' : t === 'g3' ? 'g3-b' : 'rest-b') + '">' + otLabel(t) + '</span>';
   el.appendChild(top);
 
   // People tags
@@ -323,33 +341,35 @@ function dayCell(day, other, isToday) {
 function renderStats() {
   var s = document.getElementById('stats');
   var tot = {};
-  S.people.forEach(function (p) { tot[p] = { g1: 0, g2: 0, g1h: 0, g2h: 0 }; });
+  S.people.forEach(function (p) { tot[p] = { g1: 0, g2: 0, g3: 0, g1h: 0, g2h: 0, g3h: 0 }; });
 
   Object.keys(S.data).forEach(function (key) {
     if (!key.startsWith(S.year + '-' + String(S.month).padStart(2, '0'))) return;
     var day = parseInt(key.split('-')[2]);
-    var t = otType(S.year, S.month, day);
+    var t = effType(S.year, S.month, day);
     var dayData = S.data[key] || {};
     Object.keys(dayData).forEach(function (p) {
-      if (!tot[p] || t === 'rest') return;
+      if (!tot[p]) return;
       var h = parseFloat(dayData[p]) || 0;
-      if (t === 'g1') { tot[p].g1++; tot[p].g1h += h; }
-      else { tot[p].g2++; tot[p].g2h += h; }
+      if (t === 'g1' || t === 'rest') { tot[p].g1++; tot[p].g1h += h; }
+      else if (t === 'g2') { tot[p].g2++; tot[p].g2h += h; }
+      else if (t === 'g3') { tot[p].g3++; tot[p].g3h += h; }
     });
   });
 
   var sorted = Object.entries(tot).sort(function (a, b) {
-    return (b[1].g1h + b[1].g2h) - (a[1].g1h + a[1].g2h);
+    return (b[1].g1h + b[1].g2h + b[1].g3h) - (a[1].g1h + a[1].g2h + a[1].g3h);
   });
 
   var html = '';
   sorted.forEach(function (entry) {
     var name = entry[0], c = entry[1];
-    var th = c.g1h + c.g2h;
+    var th = c.g1h + c.g2h + c.g3h;
     if (th === 0) return;
     var parts = '';
     if (c.g1h > 0) parts += 'G1:' + c.g1h + 'h ';
     if (c.g2h > 0) parts += 'G2:' + c.g2h + 'h ';
+    if (c.g3h > 0) parts += 'G3:' + c.g3h + 'h ';
     html += '<div class="g"><span class="l">' + name + '</span>' +
       '<span class="mid">' + parts + '</span>' +
       '<span class="v">共 ' + th + 'h</span></div>';
@@ -364,26 +384,38 @@ function openModal(ds, day) {
   mdlDs = ds; mdlDay = day;
   var d = new Date(S.year, S.month - 1, day);
   var wk = ['日', '一', '二', '三', '四', '五', '六'];
-  var t = otType(S.year, S.month, day);
-  document.getElementById('mdlTitle').textContent = S.month + '月' + day + '日 周' + wk[d.getDay()] + ' (' + otLabel(t) + ')';
+  var t = effType(S.year, S.month, day);
+  var isG3 = (t === 'g3');
+  document.getElementById('mdlTitle').textContent = S.month + '月' + day + '日 周' + wk[d.getDay()] +
+    ' (' + otLabel(t) + (t === 'rest' ? '·调班可记' : '') + (isG3 ? '·3倍' : '') + ')';
+
+  // G3 标记 / 取消开关
+  var g3box = document.getElementById('g3Toggle');
+  g3box.innerHTML = '<button type="button" class="g3btn' + (isG3 ? ' on' : '') + '" id="g3Btn">' +
+    (isG3 ? '🏖 已标为节假日(G3) · 点击取消' : '标为节假日(G3) · 3倍') + '</button>';
+  document.getElementById('g3Btn').onclick = function () {
+    if (effType(S.year, S.month, mdlDay) === 'g3') delete S.overrides[mdlDs];
+    else S.overrides[mdlDs] = 'g3';
+    save();
+    openModal(mdlDs, mdlDay);
+  };
 
   var ops = document.getElementById('mdlOps');
   if (S.people.length === 0) {
     ops.innerHTML = '<span style="color:#adb5bd;font-size:13px">请先添加人员</span>';
   } else {
     var cur = S.data[ds] || {};
-    var showH = t !== 'g1'; // only show hour input on G1 days
+    var showH = (t === 'g1' || t === 'g3' || t === 'rest'); // G1/G3/休 可设小时；G2 固定8h
     ops.innerHTML = S.people.map(function (p) {
       var checked = cur[p] !== undefined;
       var h = cur[p] || (t === 'g2' ? 8 : 2);
-      if (t === 'rest') return '<label style="opacity:.4">' + p + '（休息）</label>';
       if (t === 'g2') return '<label><input type="checkbox" class="ot-cb" value="' + p + '" ' + (checked ? 'checked' : '') + '> ' + p + '（8h）</label>';
       return '<label style="display:flex;align-items:center;gap:4px"><input type="checkbox" class="ot-cb" value="' + p + '" ' + (checked ? 'checked' : '') + '> ' + p +
         ' <input type="number" class="ot-h" value="' + h + '" min="0.5" max="12" step="0.5" style="width:48px;padding:2px 4px;border:1px solid #ddd;border-radius:4px;font-size:12px">h</label>';
     }).join('');
   }
 
-  document.getElementById('mdlClear').style.display = t === 'rest' ? 'none' : 'inline-block';
+  document.getElementById('mdlClear').style.display = 'inline-block';
   document.getElementById('mdl').classList.add('show');
 }
 
@@ -392,7 +424,7 @@ function closeModal() { document.getElementById('mdl').classList.remove('show');
 function saveModal() {
   var checks = document.querySelectorAll('#mdlOps input.ot-cb:checked');
   var hours = document.querySelectorAll('#mdlOps input.ot-h');
-  var dayType = otType(S.year, S.month, mdlDay);
+  var dayType = effType(S.year, S.month, mdlDay);
   var defH = dayType === 'g2' ? 8 : 2;
   var obj = {};
   checks.forEach(function (c) { obj[c.value] = defH; });
@@ -419,7 +451,7 @@ function toggleOne(ds, p, checked) {
   if (checked) {
     if (S.data[ds][p] === undefined) {
       var day = parseInt(ds.split('-')[2]);
-      var t = otType(S.year, S.month, day);
+      var t = effType(S.year, S.month, day);
       S.data[ds][p] = t === 'g2' ? 8 : 2;
     }
   } else {
@@ -466,14 +498,16 @@ document.getElementById('exportBtn').onclick = function () {
   var wk = ['日', '一', '二', '三', '四', '五', '六'];
   for (var d = 1; d <= dim; d++) {
     var ds = [S.year, String(S.month).padStart(2, '0'), String(d).padStart(2, '0')].join('-');
-    var t = otType(S.year, S.month, d);
+    var t = effType(S.year, S.month, d);
     var w = new Date(S.year, S.month - 1, d).getDay();
-    if (t === 'rest') {
+    var dayData = S.data[ds] || {};
+    var hasData = Object.keys(dayData).length > 0;
+    if (t === 'rest' && !hasData) {
       lines.push(ds + '\t周' + wk[w] + '\t休\t—\t' + S.people.map(function () { return ''; }).join('\t'));
       continue;
     }
-    var dayData = S.data[ds] || {};
-    var rate = t === 'g1' ? '1.5倍' : '2倍';
+    var rate = otRate(t);
+    if (t === 'rest' && hasData) rate = '1.5倍';
     lines.push(ds + '\t周' + wk[w] + '\t' + otLabel(t) + '\t' + rate + '\t' + S.people.map(function (p) {
       var h = dayData[p];
       return h !== undefined ? h + 'h' : '';
@@ -481,31 +515,33 @@ document.getElementById('exportBtn').onclick = function () {
   }
   // Summary
   var tot = {};
-  S.people.forEach(function (p) { tot[p] = { g1h: 0, g2h: 0 }; });
+  S.people.forEach(function (p) { tot[p] = { g1h: 0, g2h: 0, g3h: 0 }; });
   Object.keys(S.data).filter(function (k) {
     return k.startsWith(S.year + '-' + String(S.month).padStart(2, '0'));
   }).forEach(function (k) {
     var day = parseInt(k.split('-')[2]);
-    var t = otType(S.year, S.month, day);
+    var t = effType(S.year, S.month, day);
     var dayData = S.data[k] || {};
     Object.keys(dayData).forEach(function (p) {
       if (tot[p] === undefined) return;
       var h = parseFloat(dayData[p]) || 0;
-      if (t === 'g1') tot[p].g1h += h;
+      if (t === 'g1' || t === 'rest') tot[p].g1h += h;
       else if (t === 'g2') tot[p].g2h += h;
+      else if (t === 'g3') tot[p].g3h += h;
     });
   });
   var ghTotal = 0;
-  S.people.forEach(function (p) { ghTotal += tot[p].g1h + tot[p].g2h; });
+  S.people.forEach(function (p) { ghTotal += tot[p].g1h + tot[p].g2h + tot[p].g3h; });
   lines.push('');
   lines.push('总小时\t' + ghTotal + 'h');
   S.people.forEach(function (p) {
     var c = tot[p];
-    var th = c.g1h + c.g2h;
+    var th = c.g1h + c.g2h + c.g3h;
     if (th === 0) return;
     var parts = [];
     if (c.g1h > 0) parts.push('G1:' + c.g1h + 'h');
     if (c.g2h > 0) parts.push('G2:' + c.g2h + 'h');
+    if (c.g3h > 0) parts.push('G3:' + c.g3h + 'h');
     lines.push(p + '\t' + th + 'h\t(' + parts.join(' ') + ')');
   });
 
