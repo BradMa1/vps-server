@@ -81,17 +81,17 @@ def salary():
 
 @app.route('/qrcode/')
 def qrcode():
-    return nocache(app.make_response(send_from_directory('qrcode', 'index.html')))
+    return nocache(app.make_response(send_from_directory('qr-code', 'index.html')))
 
 
 @app.route('/json2csv/')
 def json2csv():
-    return nocache(app.make_response(send_from_directory('json2csv', 'index.html')))
+    return nocache(app.make_response(send_from_directory('json-to-csv', 'index.html')))
 
 
 @app.route('/diff/')
 def diff():
-    return nocache(app.make_response(send_from_directory('diff', 'index.html')))
+    return nocache(app.make_response(send_from_directory('text-diff', 'index.html')))
 
 
 @app.route('/markdown/')
@@ -101,14 +101,14 @@ def markdown():
 
 @app.route('/rename/')
 def rename():
-    return nocache(app.make_response(send_from_directory('rename', 'index.html')))
+    return nocache(app.make_response(send_from_directory('batch-rename', 'index.html')))
 
 
 # ============================================================
 # 批量重命名工具 - 核心逻辑 & API
 # ============================================================
 
-RENAME_WORK_DIR = os.path.join(os.path.dirname(__file__), 'rename', 'workspace')
+RENAME_WORK_DIR = os.path.join(os.path.dirname(__file__), 'batch-rename', 'workspace')
 os.makedirs(RENAME_WORK_DIR, exist_ok=True)
 
 
@@ -195,7 +195,7 @@ def _execute_renames(renames, target_dir):
     for new, tmp in temp_map.items():
         os.rename(os.path.join(target_dir, tmp), os.path.join(target_dir, new))
         count += 1
-    log_path = os.path.join(os.path.dirname(__file__), 'rename', 'rename_log.csv')
+    log_path = os.path.join(os.path.dirname(__file__), 'batch-rename', 'rename_log.csv')
     rows = []
     if os.path.exists(log_path):
         with open(log_path, 'r', encoding='utf-8') as f:

@@ -16,6 +16,8 @@
 | 💰 薪资计算 | `/salary/` | 底薪+绩效+加班费+汇率换算 |
 | 📱 二维码 | `/qrcode/` | 文本/链接生成二维码，下载 PNG |
 | 🔄 JSON 转 CSV | `/json2csv/` | 多 JSON 合并、嵌套展开、预览下载 |
+| 📝 Markdown 编辑器 | `/markdown/` | 实时渲染预览、同步滚动、导出 HTML/MD |
+| 🗂️ 批量重命名 | `/rename/` | 上传/路径输入 + 时间戳/查找替换/序列/正则重命名 |
 
 ---
 
@@ -237,6 +239,52 @@ export VPS_ADMIN_PWD='新密码'
 
 ---
 
+## 数据备份与恢复
+
+所有工具的业务数据（加班统计、薪资等）都集中在 VPS 的单个文件 `/root/vps-server/data.json`。**这个文件没了，所有用户数据就都没了**，务必备份。采用**双层备份**：
+
+### ① VPS 本地自动备份（防误删 / 改乱）
+
+部署时已安装 `/root/vps-server/backup_data.sh`，由 **root cron 每天 03:17** 自动把 `data.json` 压缩存到 `/root/vps-server/backups/data-<时间戳>.json.gz`（保留 30 份，日志 `backups/backup.log`）。与原数据同机，**防不了 VPS 整机故障**。
+
+```bash
+# 手动立即在 VPS 上备份一次
+ssh root@145.79.143.97 "/root/vps-server/backup_data.sh"
+```
+
+### ② Mac 异地副本（防 VPS 整机故障 · 手动）
+
+VPS 挂了本地备份也跟着没，所以定期把数据拉一份到 Mac。项目自带 `scripts/backup.py`（需 paramiko）：
+
+```bash
+# 拉取最新 data.json 到本地（默认动作，可省略 pull）
+python3 scripts/backup.py            # = python3 scripts/backup.py pull
+python3 scripts/backup.py list       # 列出本地已有副本
+python3 scripts/backup.py status     # 对比 VPS 与本地最新副本的修改时间
+```
+
+VPS 密码从 `~/.config/vps-backup/pass`（chmod 600）或环境变量 `VPS_PASS` 读取，不用每次输入。本地副本存于 `~/WorkBuddy/vps-backups/vps-server/`（gzip，自动保留 30 份）。
+
+> 嫌命令长可加个别名到 `~/.zshrc`：`alias vpsbk='python3 /Users/brad/WorkBuddy/Claw/vps-server/scripts/backup.py'`，之后敲 `vpsbk` 即备份。
+
+### 恢复
+
+- **误删 / 改乱（VPS 还在）**：
+
+  ```bash
+  gzip -dc /root/vps-server/backups/data-<时间戳>.json.gz > /root/vps-server/data.json
+  systemctl restart vps-server
+  ```
+
+- **VPS 重装 / 整机故障（用 Mac 副本恢复）**：
+
+  ```bash
+  python3 scripts/backup.py restore            # 恢复最新一份
+  # 或恢复指定时间戳：python3 scripts/backup.py restore 20260919-083857
+  ```
+
+---
+
 ## 添加新工具
 
 每个工具就是一个 HTML 文件 + 一个子目录：
@@ -272,15 +320,20 @@ vps-server/
 ├── requirements.txt       # Python 依赖
 ├── README.md              # 本文件
 ├── .gitignore
+├── data.json              # 运行期业务数据（加班/薪资，已被 gitignore）
+├── deploy.sh              # 一键部署入口（读密码后调用 engine）
 │
 ├── scripts/
-│   └── deploy.py          # VPS 部署脚本
+│   ├── deploy_engine.py   # VPS 部署引擎（SSH 上传 + systemd 重启）
+│   └── backup.py          # Mac 侧一键备份工具（拉取/列出/恢复 data.json 异地副本）
 │
-├── diff/                  # 文本对比（含文件夹对比）
-├── json2csv/              # JSON 转 CSV
+├── text-diff/             # 文本/文件夹对比
+├── json-to-csv/           # JSON 转 CSV
+├── markdown/              # Markdown 编辑器
 ├── overtime/              # 加班统计
 ├── salary/                # 薪资计算
-└── qrcode/                # 二维码生成
+├── qr-code/               # 二维码生成
+└── batch-rename/          # 批量重命名（含 workspace/ 运行目录）
 ```
 
 ---

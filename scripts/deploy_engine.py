@@ -2,10 +2,10 @@
 """Deploy vps-server updates to VPS via paramiko SSH
 
 用法:
-  VPS_PASS='xxx' python3 scripts/deploy.py                 # 部署默认服务器(更新代码+重启)
-  VPS_PASS='xxx' python3 scripts/deploy.py --init         # 新服务器首次部署(装依赖+写systemd+开机自启)
-  VPS_HOST=1.2.3.4 VPS_PASS='xxx' python3 scripts/deploy.py --init   # 指定目标服务器
-  VPS_USER=root VPS_ADMIN_PWD='admin' ...                            # 可选覆盖
+  VPS_PASS='xxx' python3 scripts/deploy_engine.py                 # 部署默认服务器(更新代码+重启)
+  VPS_PASS='xxx' python3 scripts/deploy_engine.py --init         # 新服务器首次部署(装依赖+写systemd+开机自启)
+  VPS_HOST=1.2.3.4 VPS_PASS='xxx' python3 scripts/deploy_engine.py --init   # 指定目标服务器
+  VPS_USER=root VPS_ADMIN_PWD='admin' ...                                  # 可选覆盖
 
 环境变量:
   VPS_HOST      目标服务器 IP (默认 145.79.143.97)
@@ -27,11 +27,11 @@ USER = os.environ.get('VPS_USER', 'root')
 PWD  = os.environ.get('VPS_PASS', '')
 ADMIN_PWD = os.environ.get('VPS_ADMIN_PWD', 'admin')  # 管理员密码，与 VPS 密码独立
 REMOTE_BASE = '/root/vps-server'
-# deploy.py 在 scripts/ 目录下，项目根目录是上一级
+# deploy_engine.py 在 scripts/ 目录下，项目根目录是上一级
 LOCAL_BASE  = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# 所有可部署的子工具
-TOOL_DIRS = ['diff', 'json2csv', 'markdown', 'overtime', 'qrcode', 'rename', 'salary']
+# 所有可部署的子工具（目录名，已重命名为可读形式）
+TOOL_DIRS = ['text-diff', 'json-to-csv', 'markdown', 'overtime', 'qr-code', 'batch-rename', 'salary']
 # 根目录文件（每次发布都会上传）
 ROOT_FILES = ['app.py', 'index.html', 'requirements.txt']
 
