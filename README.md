@@ -241,11 +241,11 @@ export VPS_ADMIN_PWD='新密码'
 
 ## 数据备份与恢复
 
-所有工具的业务数据（加班统计、薪资等）都集中在 VPS 的单个文件 `/root/vps-server/data.json`。**这个文件没了，所有用户数据就都没了**，务必备份。采用**双层备份**：
+所有工具的业务数据（加班统计、薪资等）都集中在 VPS 的单个文件 `/root/vps-server/data.json`。**这个文件没了，所有用户数据就都没了**，务必备份。采用**两层、各保留一份（覆盖写）**的策略，不堆历史、不占空间：
 
-### ① VPS 本地自动备份（防误删 / 改乱）
+### ① VPS 本地副本（防误删 / 改乱）
 
-部署时已安装 `/root/vps-server/backup_data.sh`，由 **root cron 每天 03:17** 自动把 `data.json` 压缩存到 `/root/vps-server/backups/data-<时间戳>.json.gz`（保留 30 份，日志 `backups/backup.log`）。与原数据同机，**防不了 VPS 整机故障**。
+部署时已安装 `/root/vps-server/backup_data.sh`，由 **root cron 每天 03:17** 自动把 `data.json` 复制为同机的 `/root/vps-server/data.json.bak`（覆盖写单份）。与原数据同机，**防不了 VPS 整机故障**，但能快速找回被误改 / 误删的数据。
 
 ```bash
 # 手动立即在 VPS 上备份一次
@@ -254,16 +254,15 @@ ssh root@145.79.143.97 "/root/vps-server/backup_data.sh"
 
 ### ② Mac 异地副本（防 VPS 整机故障 · 手动）
 
-VPS 挂了本地备份也跟着没，所以定期把数据拉一份到 Mac。项目自带 `scripts/backup.py`（需 paramiko）：
+VPS 挂了本地副本也跟着没，所以定期把数据拉一份到 Mac。项目自带 `scripts/backup.py`（需 paramiko），每次**覆盖写单文件**，不积累历史：
 
 ```bash
-# 拉取最新 data.json 到本地（默认动作，可省略 pull）
-python3 scripts/backup.py            # = python3 scripts/backup.py pull
-python3 scripts/backup.py list       # 列出本地已有副本
-python3 scripts/backup.py status     # 对比 VPS 与本地最新副本的修改时间
+python3 scripts/backup.py            # = pull，拉最新 data.json 到本地（覆盖旧副本）
+python3 scripts/backup.py list       # 查看本地副本信息
+python3 scripts/backup.py status     # 对比 VPS 与本地副本的修改时间
 ```
 
-VPS 密码从 `~/.config/vps-backup/pass`（chmod 600）或环境变量 `VPS_PASS` 读取，不用每次输入。本地副本存于 `~/WorkBuddy/vps-backups/vps-server/`（gzip，自动保留 30 份）。
+VPS 密码从 `~/.config/vps-backup/pass`（chmod 600）或环境变量 `VPS_PASS` 读取，不用每次输入。本地副本存于 `~/WorkBuddy/vps-backups/vps-server/data.json.gz`（单文件，覆盖写）。
 
 > 嫌命令长可加个别名到 `~/.zshrc`：`alias vpsbk='python3 /Users/brad/WorkBuddy/Claw/vps-server/scripts/backup.py'`，之后敲 `vpsbk` 即备份。
 
@@ -272,15 +271,14 @@ VPS 密码从 `~/.config/vps-backup/pass`（chmod 600）或环境变量 `VPS_PAS
 - **误删 / 改乱（VPS 还在）**：
 
   ```bash
-  gzip -dc /root/vps-server/backups/data-<时间戳>.json.gz > /root/vps-server/data.json
+  cp /root/vps-server/data.json.bak /root/vps-server/data.json
   systemctl restart vps-server
   ```
 
 - **VPS 重装 / 整机故障（用 Mac 副本恢复）**：
 
   ```bash
-  python3 scripts/backup.py restore            # 恢复最新一份
-  # 或恢复指定时间戳：python3 scripts/backup.py restore 20260919-083857
+  python3 scripts/backup.py restore    # 把本地单文件副本推回 VPS 并重启
   ```
 
 ---

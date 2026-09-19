@@ -32,6 +32,16 @@ LOCAL_BASE  = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # 所有可部署的子工具（目录名，已重命名为可读形式）
 TOOL_DIRS = ['text-diff', 'json-to-csv', 'markdown', 'overtime', 'qr-code', 'batch-rename', 'salary']
+# 目录名 -> 线上访问网址（路由保持旧 slug，避免破坏书签/外链）
+TOOL_URL = {
+    'text-diff': '/diff/',
+    'json-to-csv': '/json2csv/',
+    'qr-code': '/qrcode/',
+    'batch-rename': '/rename/',
+    'markdown': '/markdown/',
+    'overtime': '/overtime/',
+    'salary': '/salary/',
+}
 # 根目录文件（每次发布都会上传）
 ROOT_FILES = ['app.py', 'index.html', 'requirements.txt']
 
@@ -126,11 +136,11 @@ def restart_server(ssh):
     out, err, rc = run(ssh, cmd, timeout=60)
     print(out.strip() or "(done)")
 
-def verify(ssh, name='json2csv'):
-    """验证服务是否正常响应"""
-    time.sleep(2)
+def verify(ssh, path):
+    """验证某个路由是否正常响应（path 形如 /diff/）"""
+    time.sleep(1)
     stdin, stdout, stderr = ssh.exec_command(
-        f'curl -s -o /dev/null -w "%{{http_code}}" http://localhost:6789/{name}/',
+        'curl -s -o /dev/null -w "%{http_code}" http://localhost:6789' + path,
         timeout=10
     )
     return stdout.read().decode().strip()
@@ -198,9 +208,10 @@ def main():
 
     verified_all = True
     for t in targets:
-        status = verify(ssh, t)
+        path = TOOL_URL.get(t, '/' + t + '/')
+        status = verify(ssh, path)
         ok = status == '200'
-        print(f"  {'✅' if ok else '⚠️'}  /{t}/ → HTTP {status}")
+        print(f"  {'✅' if ok else '⚠️'}  {path} → HTTP {status}")
         if not ok:
             verified_all = False
 
