@@ -116,12 +116,25 @@ def restore():
     remote_tmp = "/tmp/data-restore.json"
     sftp.put(LOCAL_FILE, remote_tmp)
     sftp.close()
-    ssh.exec_command(
+    # 注意：exec_command 是异步的，必须等命令真正跑完再关连接，
+    # 否则 gzip/systemctl 会被中途掐断，表面却报成功（曾导致静默失败）。
+    cmd = (
         "gzip -dc %s > %s && systemctl restart vps-server && rm -f %s"
         % (remote_tmp, REMOTE_DATA, remote_tmp)
     )
+    stdin, stdout, stderr = ssh.exec_command(cmd, timeout=120)
+    err = stderr.read().decode(errors="replace").strip()
+    rc = stdout.channel.recv_exit_status()
+    if rc != 0:
+        ssh.close()
+        sys.exit("ERROR: 恢复命令执行失败(rc=%d): %s" % (rc, err or "(无 stderr)"))
+    # 校验远端文件确实落盘且非空
+    stdin, stdout, stderr = ssh.exec_command("stat -c %%s %s" % REMOTE_DATA)
+    size = stdout.read().decode().strip()
     ssh.close()
-    log("已恢复并重启 vps-server")
+    if not size.isdigit() or int(size) == 0:
+        sys.exit("ERROR: 远端 %s 为空或不存在，恢复未生效" % REMOTE_DATA)
+    log("已恢复并重启 vps-server（远端 data.json %s bytes）" % size)
 
 
 if __name__ == "__main__":
