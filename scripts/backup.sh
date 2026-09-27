@@ -37,4 +37,4 @@ if [ -z "$PY" ]; then
 fi
 
 ACTION="${1:-pull}"
-exec "$PY" scripts/backup.py "$ACTION"
+exec "$PY" scripts/backup_engine.py "$ACTION"

@@ -21,6 +21,17 @@ except ImportError:
     print("[错误] 需要 paramiko 库: pip install paramiko")
     sys.exit(1)
 
+# 项目根目录（scripts/ 的上一级），加进 sys.path 才能 import tools 包
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
+try:
+    from tools import TOOLS, TOOLS_ROOT
+except ImportError as e:
+    print("[错误] 无法导入工具清单 tools/__init__.py: %s" % e)
+    sys.exit(1)
+
 # ===== 配置（可通过环境变量覆盖） =====
 HOST = os.environ.get('VPS_HOST', '145.79.143.97')
 USER = os.environ.get('VPS_USER', 'root')
@@ -30,20 +41,20 @@ REMOTE_BASE = '/root/vps-server'
 # deploy_engine.py 在 scripts/ 目录下，项目根目录是上一级
 LOCAL_BASE  = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# 所有可部署的子工具（目录名，已重命名为可读形式）
-TOOL_DIRS = ['text-diff', 'json-to-csv', 'markdown', 'overtime', 'qr-code', 'batch-rename', 'salary']
-# 目录名 -> 线上访问网址（路由保持旧 slug，避免破坏书签/外链）
-TOOL_URL = {
-    'text-diff': '/diff/',
-    'json-to-csv': '/json2csv/',
-    'qr-code': '/qrcode/',
-    'batch-rename': '/rename/',
-    'markdown': '/markdown/',
-    'overtime': '/overtime/',
-    'salary': '/salary/',
-}
+# 工具清单不再在这里手写：统一读 tools/__init__.py，避免和服务端路由不一致
+# （历史上就是两处重复维护，才出现过「部署后验证假 404」）
+TOOL_DIRS = [t['dir'] for t in TOOLS]           # tools/ 下的子目录名
+TOOL_URL = {t['dir']: t['url'] for t in TOOLS}  # 子目录 -> 线上访问路径
 # 根目录文件（每次发布都会上传）
-ROOT_FILES = ['app.py', 'index.html', 'requirements.txt']
+# 写成 (本地相对路径, 远端子目录) 二元组：带子目录的文件必须显式给出目标目录，
+# 否则 basename 会把 "tools/" 前缀抹掉，传成 /root/vps-server/__init__.py
+# （踩过：导致 `import tools` 失败、服务反复重启）。
+ROOT_FILES = [
+    ('app.py', ''),
+    ('index.html', ''),
+    ('requirements.txt', ''),
+    ('tools/__init__.py', TOOLS_ROOT),
+]
 
 def run(ssh, cmd, timeout=180):
     """在远程执行命令，返回 (stdout, stderr, rc)"""
@@ -122,6 +133,19 @@ def write_systemd(ssh):
     run(ssh, "systemctl restart vps-server")
     print("    systemd 已配置 ✅")
 
+def clean_legacy(ssh):
+    """删除 VPS 上旧布局遗留的顶层工具目录。
+
+    工具页面已从 /root/vps-server/<工具名>/ 迁到 /root/vps-server/tools/<工具名>/，
+    旧目录会变成没人引用的重复文件。这里只删已知的 7 个工具目录，
+    data.json、backup_data.sh、data.json.bak 等数据/运维文件一律不动。
+    """
+    paths = ' '.join(os.path.join(REMOTE_BASE, d) for d in TOOL_DIRS)
+    print("  [clean] 清理旧的工具目录（数据文件 data.json 及其备份保留不动）...")
+    out, err, rc = run(ssh, "rm -rf %s" % paths, timeout=120)
+    print("    rc=%d %s" % (rc, err.strip()[:200]))
+
+
 def restart_server(ssh):
     """重启服务：优先 systemd，否则回退 nohup（兼容未配置 systemd 的旧服务器）"""
     print("  Restarting Flask...", end=' ')
@@ -152,6 +176,8 @@ def main():
     parser.add_argument('--all', action='store_true', help='部署所有工具')
     parser.add_argument('--init', action='store_true',
                         help='新服务器首次部署：装依赖 + 写 systemd 单元 + 开机自启')
+    parser.add_argument('--clean-legacy', action='store_true',
+                        help='删除 VPS 上旧布局遗留的顶层工具目录（数据文件不受影响）')
     args = parser.parse_args()
 
     # 确定要部署的工具
@@ -188,18 +214,21 @@ def main():
 
     # 上传工具页面
     for t in targets:
-        local_rel = os.path.join(t, 'index.html')
-        remote_dir = os.path.join(REMOTE_BASE, t)
+        local_rel = os.path.join(TOOLS_ROOT, t, 'index.html')
+        remote_dir = os.path.join(REMOTE_BASE, TOOLS_ROOT, t)
         deploy_file(sftp, local_rel, remote_dir)
 
     # 上传根目录文件
-    for f in ROOT_FILES:
-        deploy_file(sftp, f, REMOTE_BASE)
+    for f, sub in ROOT_FILES:
+        remote_dir = os.path.join(REMOTE_BASE, sub) if sub else REMOTE_BASE
+        deploy_file(sftp, f, remote_dir)
 
     sftp.close()
 
     # 3. 初始化（仅 --init）或 重启 + 验证
     print(f"[3/3] {'Init & ' if args.init else ''}Restart & verify...")
+    if args.clean_legacy:
+        clean_legacy(ssh)
     if args.init:
         install_deps(ssh)
         write_systemd(ssh)

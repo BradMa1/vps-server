@@ -12,7 +12,8 @@
 # 安全: 密码只从环境变量或交互读取，绝不写死在脚本里。
 set -e
 
-cd "$(dirname "$0")"
+# 本脚本位于 scripts/ 下，项目根目录是它的上一级
+cd "$(dirname "$0")/.."
 
 # 仅解析 --init（新服务器首次部署标志）
 INIT_FLAG=""
@@ -26,6 +27,12 @@ if [ -z "${VPS_PASS:-}" ] && [ -t 0 ]; then
   echo
 fi
 
+# 还是没有的话，读项目内 backups/.vps_pass（已 gitignore，权限 600），
+# 跟备份工具保持一致，不用每次手输。
+if [ -z "${VPS_PASS:-}" ] && [ -r backups/.vps_pass ]; then
+  VPS_PASS="$(cat backups/.vps_pass)"
+fi
+
 # 只透传“已显式设置”的变量；空值不传，以免覆盖 deploy_engine.py 的默认值
 ENV_ARGS=()
 [ -n "${VPS_PASS:-}" ]      && ENV_ARGS+=(VPS_PASS="$VPS_PASS")
@@ -35,7 +42,8 @@ ENV_ARGS=()
 
 # 找一个带 paramiko 的 python3（优先 macOS 系统框架 Python，其次 PATH 中的 python3）
 PY=""
-for cand in /Library/Frameworks/Python.framework/Versions/3.14/bin/python3 python3; do
+for cand in /Library/Frameworks/Python.framework/Versions/3.14/bin/python3 python3 \
+           "$HOME/.workbuddy/binaries/python/envs/default/bin/python3"; do
   if command -v "$cand" >/dev/null 2>&1 && "$cand" -c "import paramiko" >/dev/null 2>&1; then
     PY="$cand"; break
   fi

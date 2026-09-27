@@ -1,4 +1,4 @@
-# macOS
+# macOS / 编辑器残留
 .DS_Store
 *.swp
 *~
@@ -10,13 +10,16 @@ __pycache__/
 .venv/
 venv/
 
-# Runtime
+# 运行期日志
 server.log
 nohup.out
 
-# 批量重命名工具运行产物
-batch-rename/workspace/
-batch-rename/rename_log.csv
+# 本地备份副本（内含 VPS 密码与真实业务数据，绝不入库）
+backups/
 
-# Data (个人数据，不应提交）
+# 批量重命名工具的运行产物
+tools/batch-rename/workspace/
+tools/batch-rename/rename_log.csv
+
+# 运行期业务数据（加班/薪资等，个人数据不进版本库）
 data.json

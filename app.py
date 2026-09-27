@@ -12,6 +12,8 @@ from pathlib import Path
 from flask import Flask, request, jsonify, send_from_directory
 from datetime import date, datetime
 
+from tools import TOOLS, TOOLS_ROOT, tools_for_page
+
 app = Flask(__name__, static_folder='.')
 
 DATA_FILE = os.path.join(os.path.dirname(__file__), 'data.json')
@@ -69,46 +71,25 @@ def index():
     return nocache(app.make_response(send_from_directory('.', 'index.html')))
 
 
-@app.route('/overtime/')
-def overtime():
-    return nocache(app.make_response(send_from_directory('overtime', 'index.html')))
+# --- 工具页路由 ---
+# 以前每加一个工具都要复制粘贴一个几乎相同的函数，还容易和部署脚本里的映射不一致
+# （历史上出现过「部署后验证假 404」）。现在统一由 tools/__init__.py 的清单自动生成，
+# 加工具只需要改那一处。
+for _tool in TOOLS:
+    def _tool_view(_dir=_tool['dir']):
+        def view():
+            return nocache(app.make_response(
+                send_from_directory(tools_for_page(_dir), 'index.html')))
+        return view
 
-
-@app.route('/salary/')
-def salary():
-    return nocache(app.make_response(send_from_directory('salary', 'index.html')))
-
-
-@app.route('/qrcode/')
-def qrcode():
-    return nocache(app.make_response(send_from_directory('qr-code', 'index.html')))
-
-
-@app.route('/json2csv/')
-def json2csv():
-    return nocache(app.make_response(send_from_directory('json-to-csv', 'index.html')))
-
-
-@app.route('/diff/')
-def diff():
-    return nocache(app.make_response(send_from_directory('text-diff', 'index.html')))
-
-
-@app.route('/markdown/')
-def markdown():
-    return nocache(app.make_response(send_from_directory('markdown', 'index.html')))
-
-
-@app.route('/rename/')
-def rename():
-    return nocache(app.make_response(send_from_directory('batch-rename', 'index.html')))
+    app.add_url_rule(_tool['url'], endpoint='tool_' + _tool['key'], view_func=_tool_view())
 
 
 # ============================================================
 # 批量重命名工具 - 核心逻辑 & API
 # ============================================================
 
-RENAME_WORK_DIR = os.path.join(os.path.dirname(__file__), 'batch-rename', 'workspace')
+RENAME_WORK_DIR = os.path.join(os.path.dirname(__file__), TOOLS_ROOT, 'batch-rename', 'workspace')
 os.makedirs(RENAME_WORK_DIR, exist_ok=True)
 
 
@@ -195,7 +176,7 @@ def _execute_renames(renames, target_dir):
     for new, tmp in temp_map.items():
         os.rename(os.path.join(target_dir, tmp), os.path.join(target_dir, new))
         count += 1
-    log_path = os.path.join(os.path.dirname(__file__), 'batch-rename', 'rename_log.csv')
+    log_path = os.path.join(os.path.dirname(__file__), TOOLS_ROOT, 'batch-rename', 'rename_log.csv')
     rows = []
     if os.path.exists(log_path):
         with open(log_path, 'r', encoding='utf-8') as f:
@@ -308,7 +289,7 @@ def status():
         'admin_pwd_set': os.environ.get('VPS_ADMIN_PWD') is not None,
         'debug': DEBUG,
         'data_file_ok': data_ok,
-        'tools': ['overtime', 'salary', 'qrcode', 'json2csv', 'diff', 'markdown', 'rename'],
+        'tools': [t['key'] for t in TOOLS],
         'port': SERVER_PORT
     })
 
@@ -355,6 +336,6 @@ if __name__ == '__main__':
     print(f"   端口: {SERVER_PORT}")
     print(f"   Debug: {'ON ⚠️' if DEBUG else 'OFF ✅'}")
     print(f"   管理密码: {'已设置 ✅' if os.environ.get('VPS_ADMIN_PWD') else '默认密码 ⚠️'}")
-    print(f"   工具: json2csv, overtime, salary, qrcode, diff, markdown, rename")
+    print("   工具: " + ", ".join(t['key'] for t in TOOLS))
     print()
     app.run(host='0.0.0.0', port=SERVER_PORT, debug=DEBUG)

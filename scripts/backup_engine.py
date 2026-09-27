@@ -4,18 +4,23 @@
 所有工具的业务数据都集中在 VPS 的 /root/vps-server/data.json。
 本工具把这份数据拉到本地 Mac 存一份异地副本（覆盖写单文件）；VPS 挂了也能恢复。
 
-用法（在 Mac 上运行，需要 paramiko）：
-  python3 scripts/backup.py            # 从 VPS 拉 data.json 到本地（默认动作，同 pull）
-  python3 scripts/backup.py pull       # 同上
-  python3 scripts/backup.py list       # 查看本地副本信息
-  python3 scripts/backup.py status     # 对比 VPS 与本地副本的修改时间
-  python3 scripts/backup.py restore    # 把本地副本推回 VPS（恢复）
+用法（在项目根目录，推荐用封装好的入口，它会自动挑带 paramiko 的解释器）：
+  bash scripts/backup.sh            # 从 VPS 拉 data.json 到本地（默认动作，同 pull）
+  bash scripts/backup.sh pull       # 同上
+  bash scripts/backup.sh list       # 查看本地副本信息
+  bash scripts/backup.sh status     # 对比 VPS 与本地副本的修改时间
+  bash scripts/backup.sh restore    # 把本地副本推回 VPS（恢复）
 
-VPS 密码：优先读环境变量 VPS_PASS，否则读 ~/.config/vps-backup/pass（chmod 600）。
+本地副本就在项目内：backups/data.json.gz（单文件，覆盖写），另有一次性留档目录
+backups/snapshots/（如重装前的历史副本）。整个 backups/ 已被 gitignore，不会误提交。
+
+VPS 密码按优先级读取：环境变量 VPS_PASS > 项目内 backups/.vps_pass（chmod 600）
+> 旧全局路径 ~/.config/vps-backup/pass（兼容历史配置）。
 """
 import os
 import sys
 import gzip
+import glob
 import datetime
 
 import paramiko
@@ -23,18 +28,25 @@ import paramiko
 HOST = os.environ.get("VPS_HOST", "145.79.143.97")
 USER = os.environ.get("VPS_USER", "root")
 REMOTE_DATA = "/root/vps-server/data.json"
-LOCAL_DIR = os.path.expanduser("~/WorkBuddy/vps-backups/vps-server")
-LOCAL_FILE = os.path.join(LOCAL_DIR, "data.json.gz")  # 单文件，每次覆盖写
-PASS_FILE = os.path.expanduser("~/.config/vps-backup/pass")
+# 副本就放在项目里，跟代码一起管理，不再散落到家目录下
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LOCAL_DIR = os.path.join(PROJECT_ROOT, "backups")
+LOCAL_FILE = os.path.join(LOCAL_DIR, "data.json.gz")      # 单文件，每次覆盖写
+SNAPSHOT_DIR = os.path.join(LOCAL_DIR, "snapshots")       # 一次性留档，不算历史堆积
+
+# 密码来源按优先级：环境变量 > 项目内 > 旧全局路径（兼容老配置）
+PASS_FILE = os.path.join(LOCAL_DIR, ".vps_pass")
+PASS_FILE_FALLBACK = os.path.expanduser("~/.config/vps-backup/pass")
 
 
 def get_pass():
     p = os.environ.get("VPS_PASS")
     if p:
         return p
-    if os.path.exists(PASS_FILE):
-        with open(PASS_FILE) as f:
-            return f.read().strip()
+    for path in (PASS_FILE, PASS_FILE_FALLBACK):
+        if os.path.exists(path):
+            with open(path) as f:
+                return f.read().strip()
     return None
 
 
@@ -52,7 +64,7 @@ def connect(pw):
 def pull():
     pw = get_pass()
     if not pw:
-        sys.exit("ERROR: 找不到 VPS 密码（设 VPS_PASS 环境变量，或写 ~/.config/vps-backup/pass）")
+        sys.exit("ERROR: 找不到 VPS 密码（设 VPS_PASS 环境变量，或写 %s）" % PASS_FILE)
     os.makedirs(LOCAL_DIR, exist_ok=True)
     ssh = connect(pw)
     sftp = ssh.open_sftp()
@@ -73,15 +85,24 @@ def pull():
     log("已拉取 data.json (%d bytes) -> %s（已覆盖旧副本）" % (size, os.path.basename(LOCAL_FILE)))
 
 
+def _show(path):
+    m = datetime.datetime.fromtimestamp(os.path.getmtime(path))
+    print("  %s" % path)
+    print("    大小: %-8s 更新于: %s"
+          % (os.path.getsize(path), m.strftime("%Y-%m-%d %H:%M:%S")))
+
+
 def list_backups():
     if not os.path.exists(LOCAL_FILE):
         print("（暂无本地副本，先跑一次 pull）")
-        return
-    mtime = datetime.datetime.fromtimestamp(os.path.getmtime(LOCAL_FILE))
-    print("本地副本（单文件，覆盖写）：")
-    print("  %s" % LOCAL_FILE)
-    print("  大小: %d bytes    更新于: %s"
-          % (os.path.getsize(LOCAL_FILE), mtime.strftime("%Y-%m-%d %H:%M:%S")))
+    else:
+        print("本地最新副本（单文件，覆盖写）：")
+        _show(LOCAL_FILE)
+    snaps = sorted(glob.glob(os.path.join(SNAPSHOT_DIR, "*.gz"))) if os.path.isdir(SNAPSHOT_DIR) else []
+    if snaps:
+        print("一次性留档（不会被覆盖）：")
+        for s in snaps:
+            _show(s)
 
 
 def status():
