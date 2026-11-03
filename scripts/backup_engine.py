@@ -55,10 +55,17 @@ def log(msg):
 
 
 def connect(pw):
-    ssh = paramiko.SSHClient()
-    ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    ssh.connect(HOST, username=USER, password=pw, timeout=20)
-    return ssh
+    try:
+        ssh = paramiko.SSHClient()
+        ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+        ssh.connect(HOST, username=USER, password=pw, timeout=20)
+        return ssh
+    except Exception as e:
+        sys.exit(
+            "ERROR: 连不上 VPS (%s@%s): %s\n"
+            "  依次检查：① VPS 是否开机/重装中 ② IP 是否变了 ③ backups/.vps_pass 里的密码是否正确"
+            % (USER, HOST, e)
+        )
 
 
 def pull():
@@ -71,9 +78,15 @@ def pull():
     tmp = os.path.join(LOCAL_DIR, ".pulling.json")
     try:
         sftp.get(REMOTE_DATA, tmp)
+    except Exception as e:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        sys.exit("ERROR: 拉取 %s 失败: %s" % (REMOTE_DATA, e))
     finally:
         sftp.close()
         ssh.close()
+    if not os.path.exists(tmp):
+        sys.exit("ERROR: 没有拉到数据文件（远端可能不存在 %s）" % REMOTE_DATA)
     size = os.path.getsize(tmp)
     if size == 0:
         os.remove(tmp)

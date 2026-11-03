@@ -157,17 +157,35 @@ def restart_server(ssh):
         f"VPS_ADMIN_PWD='{ADMIN_PWD}' nohup python3 app.py > server.log 2>&1 & echo NOHUP; "
         "fi"
     )
-    out, err, rc = run(ssh, cmd, timeout=60)
-    print(out.strip() or "(done)")
+    try:
+        out, err, rc = run(ssh, cmd, timeout=60)
+        print(out.strip() or "(done)")
+    except Exception as e:
+        # systemctl restart 偶发读超时；命令本身通常已执行，交给后面的 verify 判断
+        print("(restart 响应超时，继续用后面的路由验证确认: %s)" % str(e)[:80])
 
-def verify(ssh, path):
-    """验证某个路由是否正常响应（path 形如 /diff/）"""
-    time.sleep(1)
-    stdin, stdout, stderr = ssh.exec_command(
-        'curl -s -o /dev/null -w "%{http_code}" http://localhost:6789' + path,
-        timeout=10
-    )
-    return stdout.read().decode().strip()
+def verify(ssh, path, retries=4):
+    """验证某个路由是否正常响应（path 形如 /diff/）。
+
+    systemd restart 是异步的，服务可能还没起来就收到 000/超时。
+    以前这里直接抛异常把整个部署脚本打断（上传其实已经成功了），
+    现在失败会重试几次，实在不通也只返回错误码、不影响后续验证。
+    """
+    last = "no-response"
+    for i in range(retries):
+        if i:
+            time.sleep(2)
+        try:
+            stdin, stdout, stderr = ssh.exec_command(
+                'curl -s -m 5 -o /dev/null -w "%{http_code}" http://localhost:6789' + path,
+                timeout=10
+            )
+            last = stdout.read().decode().strip() or "no-response"
+            if last == "200":
+                return last
+        except Exception:
+            last = "timeout"
+    return last
 
 def main():
     parser = argparse.ArgumentParser(description='部署 vps-server 到 VPS')
@@ -244,9 +262,11 @@ def main():
         if not ok:
             verified_all = False
 
-    # 额外验证健康检查端点
-    out, _, _ = run(ssh, "curl -s -m 5 -o /dev/null -w '%{http_code}' http://localhost:6789/status")
-    print(f"  {'✅' if out.strip()=='200' else '⚠️'}  /status → HTTP {out.strip()}")
+    # 额外验证健康检查端点（同样走带重试的 verify）
+    status = verify(ssh, '/status')
+    print(f"  {'✅' if status=='200' else '⚠️'}  /status → HTTP {status}")
+    if status != '200':
+        verified_all = False
 
     ssh.close()
     print()

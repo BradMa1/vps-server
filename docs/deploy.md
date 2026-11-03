@@ -1,9 +1,11 @@
 # 部署指南
 
-部署全部通过 `scripts/deploy.sh`（入口）+ `scripts/deploy_engine.py`（实现）完成。
-入口负责读取密码、挑一个带 `paramiko` 的 Python 解释器；实现负责上传文件、装依赖、写 systemd、验证。
+**日常只需要一条命令**：在项目根目录执行 `./vps.sh deploy`。
 
-> 密码**不写死**在脚本里。读取顺序：环境变量 `VPS_PASS` > 交互输入 > 项目内 `backups/.vps_pass`。
+链路是 `vps.sh`（统一入口）→ `scripts/deploy.sh`（部署入口）→ `scripts/deploy_engine.py`（实现）。
+公共层 `scripts/common.sh` 负责读密码、挑一个带 `paramiko` 的 Python 解释器。
+
+> 密码**不写死**在脚本里。读取顺序：环境变量 `VPS_PASS` > 项目内 `backups/.vps_pass` > 旧全局路径 > 交互输入。
 
 ---
 
@@ -12,16 +14,28 @@
 改完代码后，在项目根目录执行：
 
 ```bash
-bash scripts/deploy.sh
+./vps.sh deploy
 ```
 
-它会上传 `app.py`、`index.html`、`requirements.txt`、`tools/__init__.py` 以及所有工具页面，
-然后重启 systemd 服务，最后逐个 `curl` 验证路由是否 200。
+它会按顺序做三件事：
+
+1. **先备份**：把 VPS 的 `data.json` 拉到本机 `backups/data.json.gz`（部署出问题也有退路）
+2. **上传**：`app.py`、`index.html`、`requirements.txt`、`tools/__init__.py` 以及所有工具页面
+3. **重启 + 验证**：重启 systemd 服务，逐个 `curl` 验证路由是否 200（服务启动慢会自动重试几次）
+
+不想每次都备份就加 `--no-backup`：`./vps.sh deploy --no-backup`。
+
+跳过统一入口、直接调底层脚本也可以（**不会自动备份**）：
+
+```bash
+bash scripts/deploy.sh
+```
 
 ## 二、新服务器首次部署（换机器 / 重装后）
 
 ```bash
-bash scripts/deploy.sh --init
+./vps.sh deploy --init
+# 等价于：bash scripts/deploy.sh --init
 ```
 
 `--init` 在普通部署之外多做两件事：
@@ -34,7 +48,7 @@ bash scripts/deploy.sh --init
 ### 换机器时指定目标
 
 ```bash
-VPS_HOST=1.2.3.4 bash scripts/deploy.sh --init
+VPS_HOST=1.2.3.4 ./vps.sh deploy --init
 ```
 
 | 环境变量 | 含义 | 默认值 |
@@ -45,7 +59,7 @@ VPS_HOST=1.2.3.4 bash scripts/deploy.sh --init
 | `VPS_ADMIN_PWD` | 站点管理员密码（**与 VPS 登录密码无关**） | `admin` |
 
 > 🔒 `VPS_ADMIN_PWD` 目前默认就是 `admin`，建议改掉。
-> 改法：`VPS_ADMIN_PWD='新密码' bash scripts/deploy.sh --init` 重新写一次 systemd 单元即可。
+> 改法：`VPS_ADMIN_PWD='新密码' ./vps.sh deploy --init` 重新写一次 systemd 单元即可。
 
 ## 三、清理线上旧目录（一次性）
 
@@ -53,7 +67,7 @@ VPS_HOST=1.2.3.4 bash scripts/deploy.sh --init
 已迁移过的服务器可以用这个开关清掉残留：
 
 ```bash
-bash scripts/deploy.sh --clean-legacy
+./vps.sh deploy --clean-legacy
 ```
 
 **只删除那 7 个已知的工具目录**，`data.json`、`data.json.bak`、`backup_data.sh`、`backup.log` 这些数据与运维文件一律不动，可以放心执行。
@@ -118,5 +132,18 @@ curl http://localhost:6789/status   # 健康检查（返回 JSON，含运行时�
 
 ## 七、新增工具后如何上线
 
-编辑 `tools/__init__.py` 加一条记录 → 建好 `tools/<目录>/index.html` → `bash scripts/deploy.sh`。
+编辑 `tools/__init__.py` 加一条记录 → 建好 `tools/<目录>/index.html` → `./vps.sh deploy`。
 不需要改 `app.py`，也不需要改部署脚本。详见 [dev.md](dev.md)。
+
+---
+
+## 八、部署脚本曾经踩过的坑
+
+| 现象 | 原因 | 修复 |
+|------|------|------|
+| 传 `--init` 时只部署了 1 个工具 | 引擎的 `target` 默认是 `json2csv`，不带 `--all` 就只发一个 | `deploy.sh` 固定补 `--all`，且参数全量透传（以前只认 `--init`，其它参数被丢掉） |
+| 上传到一半脚本崩掉，报 `PipeTimeout` | `verify()` 的 curl 超时直接抛异常；systemd restart 是异步的，服务没起来就 000 | 验证改为失败重试 4 次（每次隔 2s），实在不通只报警告不中断；restart 命令也加了超时保护 |
+| `tools/__init__.py` 传错位置，服务反复重启失败 | 上传用 `basename` 拼远端路径，把 `tools/` 前缀抹掉了 | `ROOT_FILES` 改成 `(本地相对路径, 远端子目录)` 二元组 |
+
+> 还有一个容易忽略的：本机 `python3` **没有 paramiko**，直接 `python3 scripts/deploy_engine.py` 会报缺库。
+> 所以一律走 `./vps.sh` 或 `scripts/*.sh`，它们会自动挑对解释器。

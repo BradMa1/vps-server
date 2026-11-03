@@ -24,19 +24,45 @@
 
 ---
 
-## 常用命令
+## 一键操作（最常用）
 
-以下都在**项目根目录**下执行。密码优先写在项目内 `backups/.vps_pass`（见备份文档），也可以用 `VPS_PASS='密码'` 前缀临时传。
+**所有日常操作只需要 `./vps.sh` 这一个入口**，在**项目根目录**下执行：
 
 | 想做什么 | 命令 |
 |---------|------|
-| 更新线上代码 | `bash scripts/deploy.sh` |
-| 新服务器首次部署 | `bash scripts/deploy.sh --init` |
-| 部署并清理线上旧目录 | `bash scripts/deploy.sh --clean-legacy` |
-| 拉一次数据备份到本地 | `bash scripts/backup.sh` |
-| 查看本地备份信息 | `bash scripts/backup.sh list` |
-| 对比 VPS 与本地备份时间 | `bash scripts/backup.sh status` |
-| 把本地备份恢复回 VPS | `bash scripts/backup.sh restore` |
+| 🚀 一键部署到 VPS | `./vps.sh deploy` |
+| 💾 手动备份服务器数据 | `./vps.sh backup` |
+| ♻️ 把本地备份恢复回 VPS | `./vps.sh restore` |
+| 🔍 看 VPS / 本地副本谁更新 | `./vps.sh status` |
+| 📋 看本地备份文件 | `./vps.sh list` |
+| ❓ 帮助 / 交互式菜单 | `./vps.sh help` / `./vps.sh` |
+
+macOS 上也可以**直接双击 `vps.command`**，会打开终端显示同一个菜单，按数字选就行，不用记命令。
+
+脚本会自动切到项目根目录，所以**用绝对路径从任何目录都能跑**，例如：
+`/Users/brad/WorkBuddy/Claw/vps-server/vps.sh deploy`。
+想更省事可以在 `~/.zshrc` 里加一行别名：`alias vps='/Users/brad/WorkBuddy/Claw/vps-server/vps.sh'`，之后 `vps deploy` 就行。
+
+`./vps.sh deploy` 会自动做两件事：
+1. **先把 VPS 数据备份到本机**（`backups/data.json.gz`）——部署出问题也有退路
+2. 上传代码 → 重启服务 → 逐个验证路由
+
+想跳过第 1 步加 `--no-backup`；新服务器首次部署加 `--init`；清理线上旧目录加 `--clean-legacy`。
+
+密码写在项目内 `backups/.vps_pass`（一行，`chmod 600`），脚本自动读，不写死在代码里、也不会进 git。也可以临时用 `VPS_PASS='密码'` 前缀覆盖。
+
+<details>
+<summary>底层脚本（高级用法 / 排错用）</summary>
+
+| 想做什么 | 命令 |
+|---------|------|
+| 只部署（不自动备份） | `bash scripts/deploy.sh` |
+| 部署 + 首次初始化 | `bash scripts/deploy.sh --init` |
+| 单独拉备份 | `bash scripts/backup.sh pull` |
+| 查看 / 对比 / 恢复 | `bash scripts/backup.sh list` / `status` / `restore` |
+
+`scripts/common.sh` 是公共层：统一负责「找带 paramiko 的 python」和「读密码」，两个入口共用。
+</details>
 
 命令细节见 [部署文档](docs/deploy.md) 和 [备份文档](docs/backup.md)。
 
@@ -46,6 +72,8 @@
 
 ```
 vps-server/
+├── vps.sh                # ★ 一键运维入口（deploy/backup/restore/status/list/menu）
+├── vps.command           # ★ macOS 双击运行，打开交互菜单
 ├── app.py                # Flask 服务端：首页/工具路由 + 业务 API
 ├── index.html            # 导航首页
 ├── tools/                # 前端工具（一个子目录 = 一个工具）
@@ -58,8 +86,9 @@ vps-server/
 │   ├── markdown/
 │   └── batch-rename/
 ├── scripts/              # 运维脚本：.sh 是入口，_engine.py 是实现
-│   ├── deploy.sh         # 部署入口（自动挑带 paramiko 的解释器）
-│   ├── deploy_engine.py  # 部署实现：上传 + systemd + 验证
+│   ├── common.sh         # 公共层：找带 paramiko 的 python + 读密码（被两个入口复用）
+│   ├── deploy.sh         # 部署入口（参数全透传，自动补 --all）
+│   ├── deploy_engine.py  # 部署实现：上传 + systemd + 带重试的验证
 │   ├── backup.sh         # 备份入口
 │   └── backup_engine.py  # 备份实现：拉取/查看/恢复
 ├── backups/              # 本地备份（gitignore，不进版本库）

@@ -8,7 +8,7 @@
 | 层 | 位置 | 防什么 | 时机 |
 |----|------|-------|------|
 | ① VPS 本机快照 | `/root/vps-server/data.json.bak` | 误删、改乱、手滑保存错数据 | 每天 03:17（UTC）自动 |
-| ② 本地异地副本 | 本项目的 `backups/data.json.gz` | VPS 整机故障 / 重装 / 服务商跑路 | 手动 `bash scripts/backup.sh` |
+| ② 本地异地副本 | 本项目的 `backups/data.json.gz` | VPS 整机故障 / 重装 / 服务商跑路 | 手动 `./vps.sh backup`（`deploy` 时也会自动先拉一次） |
 
 > ⚠️ ① 和原数据在同一台机器上，**挡不住 VPS 整机挂掉**；只有 ② 能。
 > 所以别偷懒，隔一阵子手动拉一次。
@@ -17,22 +17,27 @@
 
 ## 一、日常备份（把数据拉到本地）
 
-在项目根目录：
+在项目根目录，**手动备份就是一条命令**：
 
 ```bash
-bash scripts/backup.sh            # = pull，拉最新数据，写进 backups/data.json.gz
-bash scripts/backup.sh list       # 看本地副本大小和更新时间
-bash scripts/backup.sh status     # 对比 VPS 与本地副本谁更新
+./vps.sh backup        # 拉最新数据，写进 backups/data.json.gz
+./vps.sh list          # 看本地副本大小和更新时间（纯本地，不需要密码）
+./vps.sh status        # 对比 VPS 与本地副本谁更新
 ```
 
-输出示例：
+macOS 上也可以双击 `vps.command`，在菜单里按 `2` 备份。
+
+底层脚本同样可用：`bash scripts/backup.sh pull|list|status|restore|help`。
+
+输出示例（数字随实际数据变化）：
 
 ```
 本地最新副本（单文件，覆盖写）：
   /Users/brad/WorkBuddy/Claw/vps-server/backups/data.json.gz
-    大小: 454      更新于: 2026-09-26 12:12:18
+    大小: 535      更新于: 2026-11-03 07:53:58
 一次性留档（不会被覆盖）：
   /Users/brad/WorkBuddy/Claw/vps-server/backups/snapshots/data-2026-09-19-prereinstall.json.gz
+  /Users/brad/WorkBuddy/Claw/vps-server/backups/snapshots/data-2026-09-26-before-pull.json.gz
 ```
 
 每次 `pull` **覆盖写同一个文件**，不会越存越多。`snapshots/` 里的文件是手动放的一次性留档，
@@ -65,14 +70,17 @@ ssh root@145.79.143.97 "cp /root/vps-server/data.json.bak /root/vps-server/data.
 ### 情况 B：VPS 重装了 / 整机没了（用本地副本）
 
 ```bash
-bash scripts/backup.sh restore
+./vps.sh restore
 ```
 
-会把 `backups/data.json.gz` 推回 VPS、解压写成 `data.json`、重启服务，并**校验落盘大小**，
-大小异常会直接报错退出（以前这里有个隐患：命令没跑完就关连接，会假装成功）。
+会**先让你输入 `yes` 确认**（因为会覆盖线上数据），然后把 `backups/data.json.gz` 推回 VPS、
+解压写成 `data.json`、重启服务，并**校验落盘大小**，大小异常会直接报错退出
+（以前这里有个隐患：命令没跑完就关连接，会假装成功）。
+
+> 无人值守 / 脚本里调用可以加 `--yes` 跳过确认：`./vps.sh restore --yes`。
 
 > 🚨 **顺序铁律**：重装后要恢复时，先确认 VPS 上有没有比本地副本**更新**的数据。
-> 如果 VPS 上还有新数据，`restore` 会把它覆盖掉。判断方法：`bash scripts/backup.sh status`，
+> 如果 VPS 上还有新数据，`restore` 会把它覆盖掉。判断方法：`./vps.sh status`，
 > 或 SSH 上去看一眼 `/root/vps-server/data.json` 的修改时间与内容。
 
 ## 四、怎么确认数据是对的
@@ -80,7 +88,7 @@ bash scripts/backup.sh restore
 恢复后别急着收工，用数量和金额对一下：
 
 ```bash
-bash scripts/backup.sh list    # 看大小是否符合预期
+./vps.sh list    # 看大小是否符合预期
 
 # 直接看内容摘要（天数、区间、各人工时）
 gunzip -c backups/data.json.gz | python3 -c "
@@ -93,7 +101,7 @@ print('累计工时:',tot)
 "
 ```
 
-正常应该显示类似：`天数: 75 区间: 2026-06-01 ~ 2026-09-23 累计工时: {'马鹏': 254, '华威': 27, '黄志鹏': 26}`
+正常会显示类似：`天数: 99 区间: 2026-06-01 ~ 2026-11-28 累计工时: {...}`（具体数字随录入情况变化，重点看天数不是 0、区间合理）。
 
 ---
 
