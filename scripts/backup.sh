@@ -19,7 +19,8 @@ cd "$PROJECT_ROOT"
 ACTION="${1:-pull}"
 
 if [ "$ACTION" = "help" ] || [ "$ACTION" = "--help" ] || [ "$ACTION" = "-h" ]; then
-  sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
+  # 只打印文件头的注释块（第 2 行到注释结束），别把 set -e 也带出来
+  sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
   exit 0
 fi
 
