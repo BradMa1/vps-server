@@ -78,6 +78,14 @@ TOOLS = [
         'icon': '🗂️',
         'desc': '时间戳/查找替换/序列编号/正则 四种模式',
     },
+    {
+        'key': 'english',
+        'dir': 'english-notes',
+        'url': '/english/',
+        'name': '英语笔记',
+        'icon': '📖',
+        'desc': '语法 + 词汇 + 错题 + 多邻国单词本，可搜索',
+    },
 ]
 
 
