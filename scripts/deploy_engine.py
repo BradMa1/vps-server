@@ -8,7 +8,7 @@
   VPS_USER=root VPS_ADMIN_PWD='admin' ...                                  # 可选覆盖
 
 环境变量:
-  VPS_HOST      目标服务器 IP (默认 145.79.143.97)
+  VPS_HOST      目标服务器 IP (默认 64.188.27.28)
   VPS_USER      登录用户 (默认 root)
   VPS_PASS      root 密码 (必填)
   VPS_ADMIN_PWD 加班表等管理员密码 (默认 admin)
@@ -33,7 +33,7 @@ except ImportError as e:
     sys.exit(1)
 
 # ===== 配置（可通过环境变量覆盖） =====
-HOST = os.environ.get('VPS_HOST', '145.79.143.97')
+HOST = os.environ.get('VPS_HOST', '64.188.27.28')
 USER = os.environ.get('VPS_USER', 'root')
 PWD  = os.environ.get('VPS_PASS', '')
 ADMIN_PWD = os.environ.get('VPS_ADMIN_PWD', 'admin')  # 管理员密码，与 VPS 密码独立
@@ -55,6 +55,12 @@ ROOT_FILES = [
     ('requirements.txt', ''),
     ('tools/__init__.py', TOOLS_ROOT),
 ]
+
+# 工具目录下需要额外上传的文件（除 index.html 外），键 = 工具目录名，值 = 文件名列表
+# 例如英语笔记的 dict.js（单词词条数据），否则复习时点词条会 404
+TOOL_EXTRA_FILES = {
+    'english-notes': ['dict.js', 'words.js'],
+}
 
 def run(ssh, cmd, timeout=180):
     """在远程执行命令，返回 (stdout, stderr, rc)"""
@@ -235,6 +241,10 @@ def main():
         local_rel = os.path.join(TOOLS_ROOT, t, 'index.html')
         remote_dir = os.path.join(REMOTE_BASE, TOOLS_ROOT, t)
         deploy_file(sftp, local_rel, remote_dir)
+        # 上传该工具的额外文件（如 dict.js）
+        for extra in TOOL_EXTRA_FILES.get(t, []):
+            extra_rel = os.path.join(TOOLS_ROOT, t, extra)
+            deploy_file(sftp, extra_rel, remote_dir)
 
     # 上传根目录文件
     for f, sub in ROOT_FILES:

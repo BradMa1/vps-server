@@ -23,3 +23,6 @@ tools/batch-rename/rename_log.csv
 
 # 运行期业务数据（加班/薪资等，个人数据不进版本库）
 data.json
+
+# Clash 订阅（内含节点 UUID / 密码 / Reality 公钥，绝不入库）
+sub/

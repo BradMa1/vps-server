@@ -7,213 +7,270 @@
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   :root{
-    --bg:#f0f2f5;--text:#333;--title:#1a1a2e;--muted:#888;
-    --card-bg:#fff;--card-shadow:0 2px 8px rgba(0,0,0,.08);
-    --card-hover-shadow:0 4px 16px rgba(0,0,0,.12);
-    --icon-blue-bg:#eef1ff;--icon-green-bg:#e6f7e6;
-    --icon-purple-bg:#f3e6ff;--icon-orange-bg:#fff3e0;
-    --icon-teal-bg:#e0f7f4;--icon-red-bg:#ffe8e8;
-    --arrow:#ccc;--border:transparent;
-    --btn-hover:#f0f0f0
-  }
-  [data-theme="dark"]{
-    --bg:#111827;--text:#d1d5db;--title:#e5e7eb;--muted:#9ca3af;
-    --card-bg:#1f2937;--card-shadow:0 2px 8px rgba(0,0,0,.3);
-    --card-hover-shadow:0 4px 16px rgba(0,0,0,.5);
-    --icon-blue-bg:#1e3a5f;--icon-green-bg:#064e3b;
-    --icon-purple-bg:#3b1f5f;--icon-orange-bg:#5f3e1e;
-    --icon-teal-bg:#0d3d3a;--icon-red-bg:#5f1e2e;
-    --arrow:#555;--border:#374151;
-    --btn-hover:#374151
+    --bg:#0f1218;--surface:#161a23;--card:#1b2130;
+    --card-hover:#202738;--border:#262d3d;--border-hover:#35405a;
+    --text:#e7eaf2;--title:#f4f6fb;--muted:#8b93a8;
+    --accent:#6c8cff;
+    --shadow:0 4px 18px rgba(0,0,0,.35);
+    --shadow-hover:0 8px 30px rgba(0,0,0,.5);
   }
   body{
     font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
     background:var(--bg);color:var(--text);min-height:100vh;
-    display:flex;align-items:center;justify-content:center;padding:20px;
-    transition:background .2s,color .2s
+    display:flex;align-items:center;justify-content:center;padding:24px;
   }
-  .container{max-width:860px;width:100%}
+  .container{max-width:900px;width:100%}
 
-  /* header */
-  .header-row{display:flex;align-items:center;justify-content:center;margin-bottom:8px;gap:12px}
-  .header-row h1{font-size:24px;color:var(--title);transition:color .2s}
+  /* 顶部导航 */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    margin-bottom:6px;
+  }
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand .logo{
+    width:42px;height:42px;border-radius:12px;
+    background:linear-gradient(135deg,#6c8cff,#8f6cff);
+    display:flex;align-items:center;justify-content:center;
+    font-size:20px;box-shadow:0 4px 14px rgba(108,140,255,.35);
+  }
+  .brand .text h1{font-size:22px;color:var(--title);font-weight:700;letter-spacing:.5px}
+  .brand .text p{font-size:12px;color:var(--muted);margin-top:2px}
   .theme-btn{
-    background:none;border:none;cursor:pointer;font-size:18px;
-    padding:6px;border-radius:8px;transition:all .15s;color:var(--muted);line-height:1
+    background:var(--card);border:1px solid var(--border);cursor:pointer;
+    font-size:17px;padding:9px 12px;border-radius:10px;
+    transition:all .15s;color:var(--muted);line-height:1
   }
-  .theme-btn:hover{background:var(--btn-hover);color:var(--title)}
-
-  .sub{text-align:center;color:var(--muted);font-size:14px;margin-bottom:28px}
-
-  /* 两栏网格 */
-  .card-grid{
-    display:grid;
-    grid-template-columns:1fr 1fr;
-    gap:16px;
-  }
-  @media(max-width:600px){
-    .card-grid{grid-template-columns:1fr}
-  }
+  .theme-btn:hover{background:var(--card-hover);color:var(--title);border-color:var(--border-hover)}
 
   /* 分类标题 */
   .section-label{
-    grid-column:1/-1;
-    font-size:13px;font-weight:600;text-transform:uppercase;
-    letter-spacing:.08em;color:var(--muted);margin-top:12px;
-    padding:0 4px 8px;border-bottom:1px solid var(--border);
-    transition:color .2s,border-color .2s
+    display:flex;align-items:center;gap:8px;
+    font-size:13px;font-weight:600;letter-spacing:.06em;color:var(--muted);
+    margin:26px 0 14px;padding:0 2px;
+  }
+  .section-label::after{
+    content:"";flex:1;height:1px;background:var(--border);
+  }
+  .section-label .dot{
+    width:8px;height:8px;border-radius:50%;background:var(--accent);
+    box-shadow:0 0 0 3px rgba(108,140,255,.15);
+  }
+
+  /* 两栏网格 */
+  .card-grid{
+    display:grid;grid-template-columns:1fr 1fr;gap:14px;
+  }
+  @media(max-width:640px){
+    .card-grid{grid-template-columns:1fr}
   }
 
   .card{
-    background:var(--card-bg);border-radius:14px;padding:24px;
-    box-shadow:var(--card-shadow);margin-bottom:16px;
-    display:flex;align-items:center;gap:16px;cursor:pointer;
+    background:var(--card);border-radius:14px;padding:18px;
+    display:flex;align-items:center;gap:14px;cursor:pointer;
     transition:all .2s;text-decoration:none;color:inherit;
-    border:1px solid var(--border)
+    border:1px solid var(--border);box-shadow:var(--shadow);
+    position:relative;overflow:hidden;
   }
-  .card:hover{transform:translateY(-2px);box-shadow:var(--card-hover-shadow)}
+  .card:hover{
+    background:var(--card-hover);border-color:var(--border-hover);
+    transform:translateY(-2px);box-shadow:var(--shadow-hover);
+  }
+  .card::after{
+    content:"";position:absolute;left:0;top:0;bottom:0;width:3px;
+    background:var(--tint,var(--accent));opacity:0;transition:opacity .2s;
+  }
+  .card:hover::after{opacity:1}
+
   .card .icon{
-    width:52px;height:52px;border-radius:12px;
+    width:50px;height:50px;border-radius:12px;
     display:flex;align-items:center;justify-content:center;
-    font-size:24px;flex-shrink:0;transition:background .2s
+    flex-shrink:0;
   }
-  .card .info h2{font-size:17px;margin-bottom:4px}
-  .card .info p{font-size:13px;color:var(--muted);line-height:1.4}
-  .icon-blue{background:var(--icon-blue-bg);color:#4361ee}
-  .icon-green{background:var(--icon-green-bg);color:#389e0d}
-  .icon-purple{background:var(--icon-purple-bg);color:#7c3aed}
-  .icon-orange{background:var(--icon-orange-bg);color:#e65100}
-  .icon-teal{background:var(--icon-teal-bg);color:#0d9488}
-  .icon-red{background:var(--icon-red-bg);color:#e63946}
-  .card .arrow{font-size:20px;color:var(--arrow);margin-left:auto;transition:color .2s}
+  .card .icon svg{width:24px;height:24px}
+  .card .info{flex:1;min-width:0}
+  .card .info h2{font-size:16px;color:var(--title);margin-bottom:4px;font-weight:600}
+  .card .info p{font-size:12.5px;color:var(--muted);line-height:1.5}
+  .card .arrow{
+    font-size:18px;color:var(--muted);flex-shrink:0;
+    transition:transform .2s,color .2s;
+  }
+  .card:hover .arrow{color:var(--accent);transform:translateX(3px)}
+
+  /* 统一图标底色（饱和度一致） */
+  .t-red{background:rgba(230,57,70,.16);color:#ff5c6a}
+  .t-blue{background:rgba(67,97,238,.18);color:#5c7cff}
+  .t-green{background:rgba(56,158,13,.18);color:#5bd26b}
+  .t-purple{background:rgba(124,58,237,.2);color:#a87cff}
+  .t-teal{background:rgba(13,148,136,.18);color:#38c9bd}
+  .t-orange{background:rgba(230,81,0,.18);color:#ff9a4d}
+  .t-amber{background:rgba(245,158,11,.18);color:#fbbf24}
+  .t-pink{background:rgba(219,39,119,.18);color:#f472b6}
+
+  footer{
+    text-align:center;color:var(--muted);font-size:12px;
+    margin-top:36px;letter-spacing:.5px;
+  }
 </style>
 </head>
 <body>
 <div class="container">
 
-  <div class="header-row">
-    <h1>🔧 Brad工具箱</h1>
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo">🧰</div>
+      <div class="text">
+        <h1>Brad 工具箱</h1>
+        <p>自建 · 常用效率工具集合</p>
+      </div>
+    </div>
     <button class="theme-btn" id="theme-btn" onclick="toggleTheme()" title="切换深色/浅色模式">🌙</button>
   </div>
-  <p class="sub">选择要使用的工具</p>
 
+  <!-- ===================== 自有项目 ===================== -->
+  <div class="section-label"><span class="dot"></span>自有项目</div>
   <div class="card-grid">
 
-  <div class="section-label">🧰 自有项目</div>
+    <a class="card" href="/english/" style="--tint:#38c9bd">
+      <div class="icon t-teal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      </div>
+      <div class="info">
+        <h2>英语笔记</h2>
+        <p>语法 · 词汇 · 错题本 · 多邻国单词本 · 可搜索</p>
+      </div>
+      <span class="arrow">→</span>
+    </a>
 
-  <a class="card" href="/json2csv/">
-    <div class="icon icon-red">📄</div>
-    <div class="info">
-      <h2>JSON 转 CSV</h2>
-      <p>支持多JSON合并 · 嵌套展开 · 预览 · 下载/复制</p>
-    </div>
-    <span class="arrow">→</span>
-  </a>
+    <a class="card" href="/json2csv/" style="--tint:#ff5c6a">
+      <div class="icon t-red">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15l2 2 4-4"/></svg>
+      </div>
+      <div class="info">
+        <h2>JSON 转 CSV</h2>
+        <p>多 JSON 合并 · 嵌套展开 · 预览 · 下载/复制</p>
+      </div>
+      <span class="arrow">→</span>
+    </a>
 
-  <a class="card" href="/overtime/" onclick="return checkAuth(this)">
-    <div class="icon icon-blue">📊</div>
-    <div class="info">
-      <h2>加班统计</h2>
-      <p>月历视图 · 记录每人加班 · G1/G2 小时统计 · 多人在线编辑</p>
-    </div>
-    <span class="arrow">→</span>
-  </a>
+    <a class="card" href="/overtime/" onclick="return checkAuth(this)" style="--tint:#5c7cff">
+      <div class="icon t-blue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 7v6"/><path d="M12 7v10"/><path d="M16 7v4"/></svg>
+      </div>
+      <div class="info">
+        <h2>加班统计</h2>
+        <p>月历视图 · 记录每人加班 · G1/G2 小时统计 · 多人在线编辑</p>
+      </div>
+      <span class="arrow">→</span>
+    </a>
 
-  <a class="card" href="/salary/">
-    <div class="icon icon-green">💰</div>
-    <div class="info">
-      <h2>薪资计算器</h2>
-      <p>底薪+绩效 · 加班费计算 · 出差/餐补 · 美元汇率换算</p>
-    </div>
-    <span class="arrow">→</span>
-  </a>
+    <a class="card" href="/salary/" style="--tint:#5bd26b">
+      <div class="icon t-green">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 8h6a2 2 0 0 1 0 4H10a2 2 0 0 0 0 4h6"/><path d="M12 6v2"/><path d="M12 16v2"/></svg>
+      </div>
+      <div class="info">
+        <h2>薪资计算器</h2>
+        <p>底薪 + 绩效 · 加班费 · 出差/餐补 · 美元汇率换算</p>
+      </div>
+      <span class="arrow">→</span>
+    </a>
 
-  <a class="card" href="/qrcode/">
-    <div class="icon icon-purple">📱</div>
-    <div class="info">
-      <h2>二维码生成器</h2>
-      <p>文本/链接生成二维码 · 可调大小颜色 · 下载 PNG · 历史记录</p>
-    </div>
-    <span class="arrow">→</span>
-  </a>
+    <a class="card" href="/qrcode/" style="--tint:#a87cff">
+      <div class="icon t-purple">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M21 14v4"/><path d="M14 21h7"/></svg>
+      </div>
+      <div class="info">
+        <h2>二维码生成器</h2>
+        <p>文本/链接生成二维码 · 可调大小颜色 · 下载 PNG · 历史记录</p>
+      </div>
+      <span class="arrow">→</span>
+    </a>
 
-  <a class="card" href="/diff/">
-    <div class="icon icon-teal">📄</div>
-    <div class="info">
-      <h2>文本对比</h2>
-      <p>文件/文件夹对比 · 字符级高亮 · 深色模式 · 忽略空白 · 下载 .diff</p>
-    </div>
-    <span class="arrow">→</span>
-  </a>
+    <a class="card" href="/diff/" style="--tint:#38c9bd">
+      <div class="icon t-teal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h6"/></svg>
+      </div>
+      <div class="info">
+        <h2>文本对比</h2>
+        <p>文件/文件夹对比 · 字符级高亮 · 深色模式 · 忽略空白 · 下载 .diff</p>
+      </div>
+      <span class="arrow">→</span>
+    </a>
 
-  <a class="card" href="/markdown/">
-    <div class="icon" style="background:var(--icon-purple-bg);color:#7c3aed">📝</div>
-    <div class="info">
-      <h2>Markdown 编辑器</h2>
-      <p>实时渲染预览 · 同步滚动 · 导出 HTML/MD · 深色模式 · 示例文档</p>
-    </div>
-    <span class="arrow">→</span>
-  </a>
+    <a class="card" href="/markdown/" style="--tint:#a87cff">
+      <div class="icon t-purple">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+      </div>
+      <div class="info">
+        <h2>Markdown 编辑器</h2>
+        <p>实时渲染预览 · 同步滚动 · 导出 HTML/MD · 深色模式 · 示例文档</p>
+      </div>
+      <span class="arrow">→</span>
+    </a>
 
-  <a class="card" href="/rename/">
-    <div class="icon icon-orange">🗂️</div>
-    <div class="info">
-      <h2>批量重命名工具</h2>
-      <p>拖拽上传/路径输入 · 时间戳编号 · 查找替换 · 序列编号 · 正则替换</p>
-    </div>
-    <span class="arrow">→</span>
-  </a>
-
-  <a class="card" href="/english/">
-    <div class="icon" style="background:var(--icon-teal-bg);color:#0d9488">📖</div>
-    <div class="info">
-      <h2>英语笔记</h2>
-      <p>语法 · 词汇 · 错题本 · 多邻国单词本 · 可搜索</p>
-    </div>
-    <span class="arrow">→</span>
-  </a>
+    <a class="card" href="/rename/" style="--tint:#ff9a4d">
+      <div class="icon t-orange">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 14l2 2 4-4"/></svg>
+      </div>
+      <div class="info">
+        <h2>批量重命名工具</h2>
+        <p>拖拽上传/路径输入 · 时间戳编号 · 查找替换 · 序列编号 · 正则替换</p>
+      </div>
+      <span class="arrow">→</span>
+    </a>
 
   </div>
 
-  <div class="card-grid" style="margin-top:8px">
+  <!-- ===================== 调用项目 ===================== -->
+  <div class="section-label"><span class="dot"></span>调用项目</div>
+  <div class="card-grid">
 
-  <div class="section-label">🔗 调用项目</div>
-
-  <a class="card" href="https://tools.pdf24.org/zh/" target="_blank" rel="noopener noreferrer">
-    <div class="icon icon-orange">📃</div>
-    <div class="info">
-      <h2>PDF24 工具箱</h2>
-      <p>合并·拆分·压缩·转换·编辑PDF · 图片互转 · 水印·加密  ⧉</p>
-    </div>
-    <span class="arrow">↗</span>
-  </a>
+    <a class="card" href="https://tools.pdf24.org/zh/" target="_blank" rel="noopener noreferrer" style="--tint:#f472b6">
+      <div class="icon t-pink">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="M9 15l3 3 3-3"/></svg>
+      </div>
+      <div class="info">
+        <h2>PDF24 工具箱</h2>
+        <p>合并 · 拆分 · 压缩 · 转换 · 编辑 PDF · 图片互转 · 水印/加密</p>
+      </div>
+      <span class="arrow">↗</span>
+    </a>
 
   </div>
 
+  <footer>Brad 工具箱 · 自建部署</footer>
 </div>
+
 <script>
-// 与文本对比工具共用同一个主题设置
+// 深色/浅色主题切换
+var lightTheme = {
+  '--bg':'#f4f5f8','--surface':'#fff','--card':'#ffffff','--card-hover':'#fafbfe',
+  '--border':'#e7eaf0','--border-hover':'#c9d2e3',
+  '--text':'#3c4257','--title':'#1a1f2e','--muted':'#6b7280',
+  '--accent':'#4f6bf5',
+  '--shadow':'0 2px 8px rgba(0,0,0,.06)','--shadow-hover':'0 6px 20px rgba(0,0,0,.1)'
+};
+var darkTheme = {
+  '--bg':'#0f1218','--surface':'#161a23','--card':'#1b2130','--card-hover':'#202738',
+  '--border':'#262d3d','--border-hover':'#35405a',
+  '--text':'#e7eaf2','--title':'#f4f6fb','--muted':'#8b93a8',
+  '--accent':'#6c8cff',
+  '--shadow':'0 4px 18px rgba(0,0,0,.35)','--shadow-hover':'0 8px 30px rgba(0,0,0,.5)'
+};
+function applyTheme(theme, isDark) {
+  var root = document.documentElement;
+  for (var k in theme) root.style.setProperty(k, theme[k]);
+  document.getElementById('theme-btn').textContent = isDark ? '☀️' : '🌙';
+}
 function initTheme() {
-  const saved = localStorage.getItem('diff-theme');
-  if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-    document.documentElement.setAttribute('data-theme', 'dark');
-    document.getElementById('theme-btn').textContent = '☀️';
-  } else {
-    document.documentElement.removeAttribute('data-theme');
-    document.getElementById('theme-btn').textContent = '🌙';
-  }
+  var saved = localStorage.getItem('toolbox-theme');
+  var isDark = saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  applyTheme(isDark ? darkTheme : lightTheme, isDark);
 }
 function toggleTheme() {
-  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-  if (isDark) {
-    document.documentElement.removeAttribute('data-theme');
-    localStorage.setItem('diff-theme', 'light');
-    document.getElementById('theme-btn').textContent = '🌙';
-  } else {
-    document.documentElement.setAttribute('data-theme', 'dark');
-    localStorage.setItem('diff-theme', 'dark');
-    document.getElementById('theme-btn').textContent = '☀️';
-  }
+  var btn = document.getElementById('theme-btn');
+  var isDark = btn.textContent === '☀️';  // 当前是深色则切浅色
+  localStorage.setItem('toolbox-theme', isDark ? 'light' : 'dark');
+  applyTheme(isDark ? lightTheme : darkTheme, !isDark);
 }
 initTheme();
 </script>

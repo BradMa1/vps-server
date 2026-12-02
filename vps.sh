@@ -25,7 +25,7 @@ Brad工具箱 · 一键运维
     --no-backup         跳过部署前的自动备份
     --init              新服务器首次部署（装依赖 + systemd + 开机自启）
     --clean-legacy      清理 VPS 上旧布局遗留的工具目录
-  backup              手动备份：把 VPS 数据拉到本机 backups/data.json.gz
+  backup              手动备份：把 VPS 全部数据拉到本机 backups/vps-data.tar.gz
   restore             把本地副本恢复（覆盖）到 VPS，会先让你确认
   status              对比 VPS 与本地副本的修改时间
   list                查看本地备份文件（纯本地，不需要密码）
@@ -77,7 +77,7 @@ do_restore() {
   if [ "${1:-}" = "--yes" ] || [ "${FORCE_RESTORE:-}" = "1" ]; then
     confirmed=1
   elif [ -t 0 ]; then
-    echo "⚠️  这一步会用本地副本【覆盖】VPS 上的 data.json，线上较新的数据会丢失。"
+    echo "⚠️  这一步会用本地副本【覆盖】VPS 上的全部业务数据（加班统计 + 英语笔记进度），线上较新的数据会丢失。"
     read -r -p "   确认继续请输入 yes： " ans
     [ "$ans" = "yes" ] && confirmed=1
   fi

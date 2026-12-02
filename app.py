@@ -8,6 +8,10 @@ import os
 import re
 import csv
 import fnmatch
+import hashlib
+import secrets
+import urllib.request
+import urllib.parse
 from pathlib import Path
 from flask import Flask, request, jsonify, send_from_directory
 from datetime import date, datetime
@@ -83,6 +87,16 @@ for _tool in TOOLS:
         return view
 
     app.add_url_rule(_tool['url'], endpoint='tool_' + _tool['key'], view_func=_tool_view())
+
+    # 工具目录下的静态文件（如英语笔记的 dict.js），让页面里相对路径引用的资源能加载
+    def _tool_asset(_dir=_tool['dir']):
+        def asset(filename):
+            return nocache(app.make_response(
+                send_from_directory(tools_for_page(_dir), filename)))
+        return asset
+
+    _asset_url = _tool['url'] + '<path:filename>'
+    app.add_url_rule(_asset_url, endpoint='tool_asset_' + _tool['key'], view_func=_tool_asset())
 
 
 # ============================================================
@@ -329,6 +343,274 @@ def api_save():
         return jsonify({'ok': True})
     except Exception as e:
         return jsonify({'ok': False, 'error': str(e)}), 400
+
+
+# ============================================================
+# 英语笔记进度同步（同步码 = 钥匙，不需要账号）
+# ============================================================
+
+EN_PROGRESS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'en_progress')
+EN_KEY_RE = re.compile(r'^[A-Za-z0-9_-]{3,64}$')
+
+
+def _en_path(key):
+    return os.path.join(EN_PROGRESS_DIR, key + '.json')
+
+
+def _en_read(key):
+    p = _en_path(key)
+    if not os.path.exists(p):
+        return None
+    try:
+        with open(p, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    except Exception:
+        return None
+
+
+def _en_write(key, payload):
+    os.makedirs(EN_PROGRESS_DIR, exist_ok=True)
+    p = _en_path(key)
+    tmp = p + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(payload, f, ensure_ascii=False, separators=(',', ':'))
+    os.replace(tmp, p)
+
+
+# ============================================================
+# 英语笔记账号体系（多账号，跨设备自动同步）
+# 账号名本身就是一个合法的同步码 key，数据存 <账号名>.json
+# 账号密码单独存 en_users.json（账号名 -> 密码哈希），登录校验通过后前端用账号名做 key
+# ============================================================
+
+EN_USERS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'en_users.json')
+EN_ACCOUNT_RE = re.compile(r'^[A-Za-z0-9_-]{3,32}$')   # 账号名 3-32 位
+
+
+def _hash_pwd(pwd, salt):
+    return hashlib.sha256((salt + ':' + pwd).encode('utf-8')).hexdigest()
+
+
+def _en_users_read():
+    if not os.path.exists(EN_USERS_FILE):
+        return {}
+    try:
+        with open(EN_USERS_FILE, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def _en_users_write(users):
+    os.makedirs(os.path.dirname(EN_USERS_FILE), exist_ok=True)
+    tmp = EN_USERS_FILE + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(users, f, ensure_ascii=False, separators=(',', ':'))
+    os.replace(tmp, EN_USERS_FILE)
+
+
+@app.route('/api/english/register', methods=['POST'])
+def en_register():
+    try:
+        body = request.get_json(force=True)
+    except Exception:
+        return jsonify({'ok': False, 'error': '请求体不是合法 JSON'}), 400
+    account = str(body.get('account') or '').strip()
+    pwd = str(body.get('password') or '')
+    if not EN_ACCOUNT_RE.match(account):
+        return jsonify({'ok': False, 'error': '账号需 3-32 位字母/数字/_/-'}), 400
+    if len(pwd) < 4 or len(pwd) > 64:
+        return jsonify({'ok': False, 'error': '密码需 4-64 位'}), 400
+    users = _en_users_read()
+    if account in users:
+        return jsonify({'ok': False, 'error': '账号已存在'}), 409
+    salt = secrets.token_hex(16)
+    users[account] = {'salt': salt, 'hash': _hash_pwd(pwd, salt)}
+    _en_users_write(users)
+    return jsonify({'ok': True, 'account': account})
+
+
+@app.route('/api/english/login', methods=['POST'])
+def en_login():
+    try:
+        body = request.get_json(force=True)
+    except Exception:
+        return jsonify({'ok': False, 'error': '请求体不是合法 JSON'}), 400
+    account = str(body.get('account') or '').strip()
+    pwd = str(body.get('password') or '')
+    if not EN_ACCOUNT_RE.match(account):
+        return jsonify({'ok': False, 'error': '账号格式不正确'}), 400
+    users = _en_users_read()
+    rec = users.get(account)
+    if not rec:
+        return jsonify({'ok': False, 'error': '账号不存在'}), 401
+    if _hash_pwd(pwd, rec.get('salt', '')) != rec.get('hash', ''):
+        return jsonify({'ok': False, 'error': '密码错误'}), 401
+    return jsonify({'ok': True, 'account': account})
+
+
+@app.route('/api/english/progress', methods=['GET'])
+def en_progress_get():
+    key = (request.args.get('key') or '').strip()
+    if not EN_KEY_RE.match(key):
+        return jsonify({'ok': False, 'error': '同步码需为 3-64 位字母/数字/_/-'}), 400
+    data = _en_read(key)
+    if data is None:
+        return jsonify({'ok': True, 'found': False, 'progress': {}, 'user_words': [], 'deleted_words': [], 'updated_at': None})
+    return jsonify({
+        'ok': True,
+        'found': True,
+        'progress': data.get('progress', {}),
+        'user_words': data.get('user_words', []),
+        'deleted_words': data.get('deleted_words', []),
+        'updated_at': data.get('updated_at')
+    })
+
+
+@app.route('/api/english/progress', methods=['POST'])
+def en_progress_post():
+    try:
+        body = request.get_json(force=True)
+    except Exception:
+        return jsonify({'ok': False, 'error': '请求体不是合法 JSON'}), 400
+    if not isinstance(body, dict):
+        return jsonify({'ok': False, 'error': '请求体格式错误'}), 400
+
+    key = str(body.get('key') or '').strip()
+    if not EN_KEY_RE.match(key):
+        return jsonify({'ok': False, 'error': '同步码需为 3-64 位字母/数字/_/-'}), 400
+
+    progress = body.get('progress')
+    if not isinstance(progress, dict):
+        return jsonify({'ok': False, 'error': 'progress 必须是对象'}), 400
+    if len(progress) > 5000:
+        return jsonify({'ok': False, 'error': '词条数量超出限制'}), 400
+
+    # 白名单清洗，只留预期字段，防止塞垃圾数据
+    clean = {}
+    for word, v in progress.items():
+        if not isinstance(word, str) or not word or len(word) > 64:
+            continue
+        if not isinstance(v, dict):
+            continue
+        try:
+            lv = int(v.get('lv', 0) or 0)
+            r = int(v.get('r', 0) or 0)
+            w = int(v.get('w', 0) or 0)
+            t = int(v.get('t', 0) or 0)
+            due = int(v.get('due', 0) or 0)
+        except (TypeError, ValueError):
+            continue
+        clean[word] = {
+            'lv': 0 if lv < 0 else (7 if lv > 7 else lv),
+            'r': 0 if r < 0 else r,
+            'w': 0 if w < 0 else w,
+            't': 0 if t < 0 else t,
+            'due': 0 if due < 0 else due
+        }
+
+    # 用户自增词（可选）：白名单清洗，word/ipa/cn 都是字符串、限长
+    clean_words = []
+    raw_words = body.get('user_words')
+    if raw_words is not None:
+        if not isinstance(raw_words, list):
+            return jsonify({'ok': False, 'error': 'user_words 必须是数组'}), 400
+        seen = set()
+        for it in raw_words:
+            if not isinstance(it, dict):
+                continue
+            w = str(it.get('word') or '').strip()
+            if not w or len(w) > 64 or w in seen:
+                continue
+            ipa = str(it.get('ipa') or '').strip()
+            cn = str(it.get('cn') or '').strip()
+            if len(ipa) > 128 or len(cn) > 256:
+                continue
+            if not cn:
+                continue
+            seen.add(w)
+            clean_words.append({'word': w, 'ipa': ipa, 'cn': cn})
+
+    # 删除清单（管理员删掉的单词，含内置词）：字符串数组、去重、限长
+    clean_deleted = []
+    raw_deleted = body.get('deleted_words')
+    if raw_deleted is not None:
+        if not isinstance(raw_deleted, list):
+            return jsonify({'ok': False, 'error': 'deleted_words 必须是数组'}), 400
+        seen = set()
+        for it in raw_deleted:
+            w = str(it or '').strip()
+            if not w or len(w) > 64 or w in seen:
+                continue
+            seen.add(w)
+            clean_deleted.append(w)
+        if len(clean_deleted) > 5000:
+            return jsonify({'ok': False, 'error': '删除清单超出限制'}), 400
+
+    payload = {
+        'progress': clean,
+        'user_words': clean_words,
+        'deleted_words': clean_deleted,
+        'updated_at': datetime.now().isoformat(timespec='seconds')
+    }
+    try:
+        _en_write(key, payload)
+    except Exception as e:
+        return jsonify({'ok': False, 'error': str(e)}), 500
+    return jsonify({'ok': True, 'count': len(clean), 'updated_at': payload['updated_at']})
+
+
+# ============================================================
+# 英语笔记词典代理（拼写校验 + 音标补全）
+# 浏览器直接调有道接口会被 CORS 拦截，改由服务器转发
+# ============================================================
+
+@app.route('/api/english/dict', methods=['GET'])
+def en_dict_lookup():
+    word = (request.args.get('q') or '').strip()
+    if not word:
+        return jsonify({'ok': False, 'error': '缺少参数 q'}), 400
+    if len(word) > 64 or not re.match(r'^[A-Za-z][A-Za-z\'\- ]*$', word):
+        return jsonify({'ok': False, 'error': '参数非法'}), 400
+    url = 'https://dict.youdao.com/jsonapi?q=' + urllib.parse.quote(word)
+    try:
+        req = urllib.request.Request(url, headers={
+            'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
+            'Referer': 'https://dict.youdao.com/'
+        })
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            data = json.loads(resp.read().decode('utf-8'))
+    except Exception:
+        # 网络/解析异常：不拦，仅不补音标
+        return jsonify({'ok': True, 'skipped': True, 'ipa': '', 'cn': ''})
+
+    ec = data.get('ec')
+    if ec and ec.get('word'):
+        w = ec['word'][0]
+        ipa = w.get('usphone') or w.get('ukphone') or ''
+        # 提取中文释义：trs[0].tr[0].l.i[0]，格式「词性. 释义1；释义2」
+        cn = ''
+        trs = w.get('trs') or []
+        if trs:
+            tr = trs[0].get('tr') or []
+            if tr:
+                i_list = (tr[0].get('l') or {}).get('i') or []
+                if i_list:
+                    raw = i_list[0] or ''
+                    # 去词性前缀「adv. / n. / v. 」
+                    raw = re.sub(r'^[a-zA-Z]+\s*\.\s*', '', raw)
+                    # 截到第一个分号/冒号为止，得到核心释义（短语常有「坐下：指示…」）
+                    raw = raw.split('；')[0].split(';')[0].split('：')[0].split(':')[0].strip()
+                    cn = raw
+        return jsonify({'ok': True, 'skipped': False,
+                        'ipa': ('/' + ipa + '/') if ipa else '', 'cn': cn})
+    # 查不到 → 拼写错误，返回建议
+    suggest = ''
+    typos = data.get('typos') or {}
+    typo_list = typos.get('typo') or []
+    if typo_list:
+        suggest = '、'.join(t.get('word', '') for t in typo_list[:3])
+    return jsonify({'ok': False, 'skipped': False, 'suggest': suggest})
 
 
 if __name__ == '__main__':

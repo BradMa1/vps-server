@@ -5,17 +5,62 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>英语笔记</title>
 <style>
-  :root {
+  /* ===== 三套主题（默认浅色 = 方案F 白底紫）===== */
+  :root, [data-theme="light"] {
+    --bg: #f7f7f5;
+    --paper: #ffffff;
+    --ink: #2c2c2a;
+    --ink-soft: #888780;
+    --accent: #534ab7;
+    --accent-soft: #eeedfe;
+    --line: #d3d1c7;
+    --card: #ffffff;
+    --err: #c0392b;
+    --ok: #2e7d32;
+    --tag: #f1efe8;
+    --why-bg: #f1efe8;
+    --ex-cn: #888780;
+    --sidebar-bg: #ffffff;
+    --input-bg: #f1efe8;
+    --shadow: 0 1px 2px rgba(0,0,0,.04);
+  }
+  /* 护眼模式 = 方案B 暖纸纹 */
+  [data-theme="warm"] {
     --bg: #efe4d0;
     --paper: #faf5ea;
     --ink: #5b4636;
     --ink-soft: #8a7564;
     --accent: #a9743f;
+    --accent-soft: #f0e2c8;
     --line: #e3d5bd;
     --card: #fffaf0;
     --err: #c0392b;
     --ok: #2e7d32;
     --tag: #f0e2c8;
+    --why-bg: #f6efe0;
+    --ex-cn: #8a7564;
+    --sidebar-bg: #faf5ea;
+    --input-bg: #ffffff;
+    --shadow: 0 2px 10px rgba(90,70,50,.08);
+  }
+  /* 深色模式：深棕护眼 */
+  [data-theme="dark"] {
+    --bg: #1e1b16;
+    --paper: #2a2620;
+    --ink: #e8dcc8;
+    --ink-soft: #a89b85;
+    --accent: #d9a05f;
+    --accent-soft: #3a332a;
+    --line: #4a4237;
+    --card: #241f19;
+    --err: #e06c5b;
+    --ok: #6fbf73;
+    --tag: #3a332a;
+    --why-bg: #332c22;
+    --ex-cn: #a89b85;
+    --sidebar-bg: #2a2620;
+    --input-bg: #241f19;
+    --shadow: 0 2px 10px rgba(0,0,0,.4);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -25,17 +70,18 @@
     line-height: 1.7;
     padding: 24px 16px 80px;
   }
-  .wrap { max-width: 820px; margin: 0 auto; }
+  .wrap { max-width: 1080px; margin: 0 auto; display: flex; gap: 20px; align-items: flex-start; }
+  .main { flex: 1; min-width: 0; }
 
   header.top {
     text-align: center;
-    padding: 28px 16px 20px;
+    padding: 8px 16px 20px;
     position: relative;
   }
   .back-home {
     position: absolute;
     left: 0;
-    top: 8px;
+    top: 4px;
     font-size: 13px;
     color: var(--ink-soft);
     text-decoration: none;
@@ -45,51 +91,112 @@
     background: var(--paper);
   }
   .back-home:hover { color: var(--accent); border-color: var(--accent); }
-  header.top h1 { font-size: 28px; letter-spacing: 2px; color: var(--accent); }
-  header.top .sub { color: var(--ink-soft); font-size: 14px; margin-top: 6px; }
+  .admin-btn {
+    position: absolute;
+    right: 0;
+    top: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+    cursor: pointer;
+    padding: 6px 12px;
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    background: var(--paper);
+  }
+  .admin-btn:hover { opacity: .85; }
+  .admin-btn.locked { color: var(--ink-soft); border-color: var(--line); }
+  header.top h1 { font-size: 26px; letter-spacing: 2px; color: var(--accent); }
+  header.top .sub { color: var(--ink-soft); font-size: 13px; margin-top: 4px; }
 
   .searchbox {
-    margin: 8px auto 28px;
+    margin: 8px auto 24px;
     position: sticky;
     top: 12px;
     z-index: 10;
   }
   .searchbox input {
     width: 100%;
-    padding: 14px 18px;
-    font-size: 16px;
-    border: 2px solid var(--line);
-    border-radius: 14px;
-    background: var(--paper);
+    padding: 13px 18px;
+    font-size: 15px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--input-bg);
     color: var(--ink);
     outline: none;
-    box-shadow: 0 2px 10px rgba(90,70,50,.08);
+    box-shadow: var(--shadow);
   }
   .searchbox input:focus { border-color: var(--accent); }
 
+  /* 侧边栏 */
+  .sidebar {
+    width: 180px;
+    flex-shrink: 0;
+    position: sticky;
+    top: 16px;
+    background: var(--sidebar-bg);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px 14px;
+    box-shadow: var(--shadow);
+  }
+  .sidebar .brand {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+  .sidebar .brand-sub {
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin-bottom: 18px;
+  }
   nav.tabs {
     display: flex;
-    gap: 8px;
-    margin-bottom: 24px;
-    flex-wrap: wrap;
+    flex-direction: column;
+    gap: 6px;
   }
   nav.tabs button {
-    flex: 1;
-    min-width: 90px;
-    padding: 10px 8px;
+    width: 100%;
+    text-align: left;
+    padding: 11px 14px;
     font-size: 14px;
-    border: 2px solid var(--line);
-    border-radius: 10px;
-    background: var(--paper);
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
     color: var(--ink);
     cursor: pointer;
     transition: all .15s;
+  }
+  nav.tabs button:hover {
+    background: var(--tag);
+    color: var(--ink);
   }
   nav.tabs button.active {
     background: var(--accent);
     color: #fff;
     border-color: var(--accent);
   }
+  .sidebar .theme-toggle {
+    position: static;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin-top: 18px;
+    padding: 10px 14px;
+    font-size: 13px;
+    text-align: left;
+    color: var(--ink-soft);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--input-bg);
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .sidebar .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-label { font-size: 13px; color: var(--ink-soft); }
 
   section.part { display: none; }
   section.part.active { display: block; animation: fade .25s; }
@@ -109,15 +216,15 @@
     border-radius: 14px;
     padding: 20px;
     margin-bottom: 16px;
-    box-shadow: 0 2px 8px rgba(90,70,50,.06);
+    box-shadow: var(--shadow);
   }
   .card h3 { font-size: 17px; margin-bottom: 10px; color: var(--ink); }
   .card h3 .en { color: var(--accent); }
 
   .tag {
     display: inline-block;
-    background: var(--tag);
-    color: var(--ink-soft);
+    background: var(--accent-soft);
+    color: var(--accent);
     font-size: 12px;
     padding: 2px 10px;
     border-radius: 20px;
@@ -128,6 +235,29 @@
   table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 15px; }
   th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); }
   th { background: var(--tag); color: var(--ink); font-weight: 600; }
+  /* 单词本：单词格按内容收缩不换行，喇叭后面紧贴中文；多余空间留给释义格 */
+  .card td.word-cell { width: 1%; white-space: nowrap; }
+  .cn-word { margin-left: 0.6em; color: var(--ink); }
+  /* 自增词的删除按钮：默认隐藏，悬停该行才显示，避免误触 */
+  .del-word {
+    background: none; border: none; cursor: pointer;
+    color: var(--ink-soft); font-size: 13px; line-height: 1;
+    margin-left: 8px; padding: 2px 5px; border-radius: 4px;
+    opacity: 0; transition: all .12s; vertical-align: middle;
+  }
+  tr:hover .del-word { opacity: .45; }
+  .del-word:hover { color: var(--err); opacity: 1; background: #f9e7e4; }
+  /* 刚添加的词高亮 */
+  td.word-cell.just-added {
+    background: var(--accent-soft);
+    border-radius: 6px;
+    box-shadow: 0 0 0 2px var(--accent);
+    animation: flash-added 1.2s ease 2;
+  }
+  @keyframes flash-added {
+    0%, 100% { box-shadow: 0 0 0 2px var(--accent); }
+    50% { box-shadow: 0 0 0 5px var(--accent); }
+  }
 
   .ex { margin: 6px 0; padding-left: 4px; }
   .ex .cn { color: var(--ink-soft); font-size: 13px; margin-left: 6px; }
@@ -144,7 +274,7 @@
   .right::before { content: "✓ 正确："; font-weight: 600; }
 
   .why {
-    background: #f6efe0;
+    background: var(--why-bg);
     border-left: 3px solid var(--accent);
     padding: 10px 14px;
     border-radius: 6px;
@@ -154,7 +284,7 @@
   }
 
   .note {
-    background: #fdf3d8;
+    background: var(--why-bg);
     border: 1px dashed var(--accent);
     border-radius: 10px;
     padding: 12px 16px;
@@ -191,30 +321,199 @@
     font-size: 12px;
     margin-top: 30px;
   }
+
+  /* 小屏：侧边栏变顶部横排 */
+  @media (max-width: 720px) {
+    .wrap { flex-direction: column; }
+    .sidebar {
+      width: 100%;
+      position: static;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+    }
+    .sidebar .brand { margin-bottom: 0; }
+    .sidebar .brand-sub { display: none; }
+    nav.tabs { flex-direction: row; flex: 1; gap: 6px; }
+    nav.tabs button { text-align: center; padding: 9px 10px; font-size: 13px; }
+    .sidebar .theme-toggle { margin-top: 0; width: auto; flex-shrink: 0; }
+  }
+
+  /* ===== 复习功能 ===== */
+  .review-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    margin: 0 0 18px; padding: 12px 14px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+  }
+  .review-bar .stat { font-size: 13px; color: var(--ink-soft); margin-right: auto; }
+  .review-bar .stat b { color: var(--accent); font-size: 16px; }
+  .round-size { font-size: 13px; color: var(--ink-soft); display: inline-flex; align-items: center; gap: 4px; }
+  .round-size select {
+    font-family: inherit; font-size: 13px; padding: 4px 6px;
+    border: 1px solid var(--line); border-radius: 6px;
+    background: var(--paper); color: var(--ink); cursor: pointer;
+  }
+  .round-size select:focus { outline: none; border-color: var(--accent); }
+  /* 智能提示：告诉用户现在该学新词还是复习 */
+  .smart-tip {
+    display: none; margin: -8px 0 14px; padding: 10px 14px;
+    font-size: 14px; border-radius: 10px; line-height: 1.6;
+    background: var(--accent-soft); color: var(--accent);
+    border: 1px solid var(--accent);
+  }
+  .smart-tip.show { display: block; }
+  .smart-tip b { font-weight: 700; }
+  /* 次要操作行：易错词 / 同步 / 重置进度 */
+  .review-sub {
+    display: flex; flex-wrap: wrap; gap: 8px; margin: -8px 0 18px;
+  }
+  .review-sub .btn { font-size: 12px; padding: 5px 12px; opacity: .85; }
+  .review-sub .btn:hover { opacity: 1; }
+  .btn {
+    cursor: pointer; font-family: inherit; font-size: 13px;
+    padding: 7px 14px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+    transition: .15s;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { opacity: .88; color: #fff; }
+  .btn.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .btn.ok:hover { opacity: .88; color: #fff; }
+  .btn.bad { background: var(--err); border-color: var(--err); color: #fff; }
+  .btn.bad:hover { opacity: .88; color: #fff; }
+  .btn.danger { border-color: var(--err); color: var(--err); background: transparent; }
+  .btn.danger:hover { background: var(--err); color: #fff; border-color: var(--err); }
+
+  .rv-mask {
+    position: fixed; inset: 0; z-index: 100; display: none;
+    background: rgba(60, 45, 30, .55); padding: 16px;
+    align-items: center; justify-content: center;
+  }
+  .rv-mask.show { display: flex; }
+  .rv-panel {
+    width: 100%; max-width: 620px; background: var(--card);
+    border-radius: 20px; padding: 28px 30px;
+    box-shadow: 0 14px 44px rgba(0, 0, 0, .28);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .rv-head { display: flex; align-items: center; gap: 12px; }
+  .rv-head strong { margin-right: auto; font-size: 20px; }
+  .rv-head .cnt { font-size: 14px; color: var(--ink-soft); background: var(--tag); padding: 3px 12px; border-radius: 20px; }
+  .rv-exit { padding: 6px 16px; font-size: 14px; color: var(--ink-soft); }
+  .rv-bar-wrap { display: flex; align-items: center; gap: 12px; margin: 14px 0 18px; }
+  .rv-bar { flex: 1; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+  .rv-bar > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .25s; }
+  .rv-bar-label { font-size: 13px; color: var(--ink-soft); white-space: nowrap; }
+  .rv-bar-label b { color: var(--accent); font-size: 16px; }
+  .rv-card {
+    min-height: 200px; padding: 28px 16px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 14px;
+    cursor: pointer;
+  }
+  .rv-word { font-size: 40px; font-weight: 700; letter-spacing: .5px; color: var(--ink); text-align: center; }
+  .rv-ipa { font-size: 17px; color: var(--ink-soft); }
+  .rv-cn { font-size: 28px; font-weight: 600; color: var(--accent); text-align: center; margin-top: 4px; }
+  .rv-hint { font-size: 14px; color: var(--ink-soft); margin-top: 8px; }
+  .rv-actions { display: flex; gap: 12px; margin-top: 20px; }
+  .rv-actions .btn { flex: 1; padding: 14px 8px; font-size: 16px; }
+  .rv-done { text-align: center; padding: 12px 0 4px; font-size: 17px; line-height: 2; }
+
+  /* 复习：模式选择 + 打字默写 */
+  .rv-mode { display: flex; gap: 10px; margin: 14px 0 0; flex-wrap: wrap; }
+  .rv-mode .btn { flex: 1; min-width: 100px; font-size: 15px; padding: 10px 8px; }
+  .rv-mode .btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .rv-type-input { width: 100%; box-sizing: border-box; font-family: inherit; font-size: 26px; font-weight: 600; letter-spacing: 1px; text-align: center; padding: 14px 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--paper); color: var(--ink); margin-top: 14px; transition: border-color .15s, background .15s; }
+  .rv-type-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .rv-type-input.err { border-color: var(--err); background: var(--paper); }
+  .rv-type-input.ok { border-color: var(--ok); }
+  .rv-type-feedback { display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 14px; min-height: 34px; margin-top: 12px; text-align: center; color: var(--ink-soft); }
+  .rv-type-feedback.bad { color: #b07a1f; }
+  .rv-type-feedback.good { color: var(--ok); }
+  .rv-type-feedback .fb-ico { flex: none; width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
+  .rv-type-feedback.bad .fb-ico { background: #f6e6c2; }
+  .rv-type-feedback.good .fb-ico { background: var(--accent-soft); }
+  /* 拼写对照：两行结构 —— 上行=正确拼写(答案)，下行=你的输入(标错) */
+  .rv-spell { margin-top: 14px; }
+  .rv-spell .spell-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .rv-spell .spell-caption { font-size: 12px; color: var(--ink-soft); text-align: center; margin-bottom: 6px; }
+  .rv-spell .spell-row.answer { margin-bottom: 8px; }
+  .rv-spell .ch { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 42px; padding: 0 4px; border-radius: 9px; font-size: 22px; font-weight: 700; letter-spacing: 0; position: relative; }
+  .rv-spell .ch-ok { background: #e7f3e8; color: var(--ok); }
+  .rv-spell .ch-bad { background: #fbe3df; color: var(--err); }
+  .rv-spell .ch-bad.ch-extra { background: #fbe3df; color: var(--err); text-decoration: line-through; text-decoration-color: var(--err); text-decoration-thickness: 2px; opacity: .8; }
+  .rv-spell .ch-miss { background: var(--tag); color: var(--ink-soft); border: 2px dashed var(--line); }
+  .rv-spell .ch-gap { width: 18px; min-width: 18px; background: transparent; }
+  [data-theme="dark"] .rv-spell .ch-ok { background: #24392a; }
+  [data-theme="dark"] .rv-spell .ch-bad { background: #462722; }
+  [data-theme="dark"] .rv-type-feedback.bad .fb-ico { background: #4a3b1e; }
+  .rv-dict { display: none; width: 100%; margin-top: 10px; font-size: 15px; line-height: 1.7; text-align: left; }
+  .rv-dict.show { display: block; }
+  .rv-dict .d-pos { color: var(--accent); font-weight: 700; margin-right: 4px; }
+  .rv-dict .d-def { color: var(--ink); }
+  .rv-dict .d-ex { color: var(--ink); margin-top: 6px; font-style: italic; }
+  .rv-dict .d-ex-cn { color: var(--ink-soft); font-style: normal; }
+  .rv-dict .d-divider { color: var(--line); margin: 0 4px; }
+
+  /* 同步弹窗 */
+  .sync-qr { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 6px 0 2px; }
+  .sync-qr .qr-box { background: #fff; padding: 10px; border-radius: 10px; border: 1px solid var(--line); line-height: 0; }
+  .sync-qr .qr-hint { font-size: 12px; color: var(--ink-soft); }
+  .sync-input {
+    flex: 1; min-width: 0; font-family: inherit; font-size: 13px;
+    padding: 8px 10px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+  }
+  .sync-input:focus { outline: none; border-color: var(--accent); }
+  .sync-label { font-size: 12px; color: var(--ink-soft); margin: 14px 0 6px; }
+  .sync-msg { font-size: 12px; color: var(--ink-soft); margin-top: 12px; text-align: center; min-height: 16px; }
+
+  /* 深色模式下调整硬编码的浅色块，避免刺眼 */
+  [data-theme="dark"] .note { background: #3a3020; }
+  [data-theme="dark"] .why { background: #332c22; }
+  [data-theme="dark"] .wrong { background: #40221f; }
+  [data-theme="dark"] .right { background: #1f3321; }
+  [data-theme="dark"] .del-word:hover { background: #40221f; }
+  [data-theme="dark"] td.word-cell.just-added { background: #3a3020; }
+  [data-theme="dark"] .sync-qr .qr-box { background: #fff; }
+  [data-theme="dark"] .rv-type-input.err { background: #33231f; }
 </style>
 </head>
 <body>
 <div class="wrap">
 
-  <header class="top">
-    <a class="back-home" href="/">← 返回工具箱</a>
-    <h1>英语笔记</h1>
-    <div class="sub">语法 · 词汇 · 错题 ｜ 持续更新中</div>
-  </header>
+  <aside class="sidebar">
+    <div class="brand">英语笔记</div>
+    <div class="brand-sub">语法 · 词汇 · 错题</div>
+    <nav class="tabs">
+      <button class="active" data-part="grammar">语法</button>
+      <button data-part="words">单词本</button>
+      <button data-part="errors">错题本</button>
+      <button data-part="all">全部</button>
+    </nav>
+    <button class="theme-toggle" id="theme-toggle" title="切换主题">
+      <span id="theme-icon">☀️</span>
+      <span class="theme-label" id="theme-label">浅色模式</span>
+    </button>
+  </aside>
 
-  <div class="searchbox">
-    <input type="text" id="search" placeholder="🔍 搜索知识点 / 单词 / 错题，例如：疑问句、it、that">
-  </div>
+  <div class="main">
 
-  <nav class="tabs">
-    <button class="active" data-part="grammar">语法</button>
-    <button data-part="words">单词本</button>
-    <button data-part="errors">错题本</button>
-    <button data-part="all">全部</button>
-  </nav>
+    <header class="top">
+      <a class="back-home" href="/">← 返回工具箱</a>
+      <button class="admin-btn locked" id="adminBtn" title="管理员登录">🔑 登录</button>
+      <h1>英语笔记</h1>
+      <div class="sub">语法 · 词汇 · 错题 ｜ 持续更新中</div>
+    </header>
 
-  <!-- 语法 -->
-  <section class="part active" id="part-grammar">
+    <div class="searchbox">
+      <input type="text" id="search" placeholder="🔍 搜索知识点 / 单词 / 错题，例如：疑问句、it、that">
+    </div>
+
+    <!-- 语法 -->
+    <section class="part active" id="part-grammar">
     <h2 class="part-title">语法 Grammar</h2>
 
     <div class="card" data-search="疑问句 一般疑问句 特殊疑问句 question 语序 be动词 助动词 do does">
@@ -284,174 +583,79 @@
         <tr><td>不规则动词要单独记</td><td>go→went, eat→ate, see→saw, buy→bought</td></tr>
       </table>
     </div>
+
+    <div class="card" data-search="介词 in on with 位置 里面 上面 和一起 伴随">
+      <h3>5. 介词三兄弟 in / on / with <span class="en">Prepositions</span></h3>
+      <div class="tag">介词</div><div class="tag">位置</div>
+      <p>介词用来表达<strong>位置</strong>或<strong>关系</strong>，最容易混淆的就是这三个：</p>
+      <table>
+        <tr><th>词</th><th>意思</th><th>关键区别</th><th>例句</th></tr>
+        <tr><td><strong>in</strong></td><td>在……里面</td><td>在某个空间/容器<strong>内部</strong></td><td>The milk is <em>in</em> the fridge.</td></tr>
+        <tr><td><strong>on</strong></td><td>在……上面</td><td>物体直接<strong>接触表面</strong></td><td>The pizza is <em>on</em> the table.</td></tr>
+        <tr><td><strong>with</strong></td><td>和……一起 / 用</td><td>表<strong>伴随</strong>或<strong>工具</strong></td><td>I speak French <em>with</em> my cat.</td></tr>
+      </table>
+      <div class="ex">She is in the room. <span class="cn">她在房间里。</span></div>
+      <div class="ex">The cat is on the bed. <span class="cn">猫在床上。</span></div>
+      <div class="ex">She came with her friend. <span class="cn">她和朋友一起来的。</span></div>
+      <div class="note">💡 记法：<strong>in</strong> 有「盒子」感（在内部）、<strong>on</strong> 有「桌面」感（贴着表面）、<strong>with</strong> 有「手拉手」感（一起）。</div>
+    </div>
+
+    <div class="card" data-search="would like 想要 礼貌 命令句 have a seat how much 问价格">
+      <h3>6. 礼貌表达 · 命令句 · 问价格 <span class="en">Politeness & Asking Price</span></h3>
+      <div class="tag">口语</div><div class="tag">句型</div>
+      <p><strong>① would like（想要）</strong>：比 want 更客气、更礼貌，常用于点餐/请求。<strong>I'd</strong> 是 <strong>I would</strong> 的缩写，口语里更自然。</p>
+      <div class="ex">I'd like more tea, please. <span class="cn">我还想要点茶。</span></div>
+      <div class="ex">Would you like a coffee? <span class="cn">你想来杯咖啡吗？</span></div>
+      <p style="margin-top:12px;"><strong>② 命令句（祈使句）</strong>：<strong>动词原形</strong>开头，不用主语，表示「请做某事」。</p>
+      <div class="ex">Have a seat. <span class="cn">请坐。</span></div>
+      <div class="ex">Have fun! <span class="cn">玩得开心！</span></div>
+      <p style="margin-top:12px;"><strong>③ how much is（问价格）</strong>：问「多少钱」，后面接<strong>单数名词</strong>。</p>
+      <div class="ex">How much is this hat? <span class="cn">这顶帽子多少钱？</span></div>
+      <div class="ex">How much is your pen? <span class="cn">你的钢笔多少钱？</span></div>
+      <div class="note">💡 口语里 <strong>also</strong>（也）常放动词前或句中：I <em>also</em> like apples.（我也喜欢苹果）；<strong>together</strong>（一起）：We study <em>together</em>.（我们一起学习）</div>
+    </div>
+
+    <div class="card" data-search="also 也 副词 位置 用法 too">
+      <h3>7. also 的用法 <span class="en">How to use "also"</span></h3>
+      <div class="tag">副词</div><div class="tag">用法</div>
+      <p><strong>also</strong> 表示「也」，用来补充说明<strong>另一个动作或身份</strong>，相当于中文的「也、同样」。</p>
+      <div class="why">
+        <strong>位置规则：</strong><br>
+        ① 有 <strong>be 动词</strong>（am/is/are）→ also 放 be 动词<strong>后面</strong>：<br>
+        　 She <em>is also</em> a teacher. （她也是老师。）<br>
+        ② 有 <strong>助动词/情态动词</strong>（can/will/have…）→ also 放它们<strong>后面</strong>：<br>
+        　 I can <em>also</em> swim. （我也会游泳。）<br>
+        ③ 只有<strong>实义动词</strong> → also 放动词<strong>前面</strong>：<br>
+        　 I <em>also</em> like apples. （我也喜欢苹果。）
+      </div>
+      <div class="ex">You're also a teacher, right? <span class="cn">你也是老师，对吧？</span></div>
+      <div class="ex">I am also a student here. <span class="cn">我也是这里的学生。</span></div>
+      <div class="ex">She also plays piano. <span class="cn">她也弹钢琴。</span></div>
+      <div class="note">💡 <strong>also</strong> vs <strong>too</strong>：意思一样，但位置不同——also 常在句中（动词前/be 后），<strong>too</strong> 常放句末。例：I like apples <em>too</em>.（我也喜欢苹果。）</div>
+    </div>
   </section>
 
   <!-- 多邻国单词本 -->
   <section class="part" id="part-words">
     <h2 class="part-title">单词本 Words</h2>
-    <div class="note">📌 来自你多邻国的 <strong>196 个词</strong>，按主题归类，已配<strong>音标</strong>和<strong>发音按钮 🔊</strong>（点一下就能听）。⚠️ <strong>虚词</strong>（are/in/so…）不用背中文，在句子里学——见本页最下方。</div>
 
-    <div class="card" data-search="天气 weather sunny rainy cloudy cold hot windy foggy">
-      <h3>🌤️ 天气 Weather</h3>
-      <div class="tag">主题词</div>
-      <table>
-        <tr><th>单词</th><th>意思</th><th>单词</th><th>意思</th></tr>
-        <tr><td>sunny<span class="ipa">/ˈsʌni/</span><button class="speak" data-word="sunny"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>晴朗的</td><td>windy<span class="ipa">/ˈwɪndi/</span><button class="speak" data-word="windy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>多风的</td></tr>
-        <tr><td>rainy<span class="ipa">/ˈreɪni/</span><button class="speak" data-word="rainy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>下雨的</td><td>foggy<span class="ipa">/ˈfɔːɡi/</span><button class="speak" data-word="foggy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>有雾的</td></tr>
-        <tr><td>cloudy<span class="ipa">/ˈklaʊdi/</span><button class="speak" data-word="cloudy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>多云的</td><td>hot<span class="ipa">/hɑːt/</span><button class="speak" data-word="hot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>热的</td></tr>
-        <tr><td>cold<span class="ipa">/koʊld/</span><button class="speak" data-word="cold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>冷的</td><td></td><td></td></tr>
-      </table>
+    <div class="review-bar">
+      <span class="stat">生词 <b id="rvNew">0</b> · 待复习 <b id="rvDue">0</b> · 已掌握 <b id="rvMastered">0</b> / 共 <span id="rvTotal">0</span> 词</span>
+      <label class="round-size" title="每轮学习/复习的词数">每次 <select id="rvSize"></select> 词</label>
+      <button class="btn primary" id="rvStart">开始学习</button>
+      <button class="btn" id="addWordBtn">+ 添加</button>
+      <button class="btn" id="exportBtn">导出</button>
+      <button class="btn" id="importBtn">导入</button>
     </div>
+    <div class="smart-tip" id="smartTip"></div>
+    <div class="review-sub">
+      <button class="btn" id="rvWeakPool">易错词</button>
+      <button class="btn" id="rvSync">同步</button>
+      <button class="btn danger" id="rvReset">重置进度</button>
+    </div>
+    <div class="note">📌 来自你多邻国的 <strong>196 个词</strong>，按主题归类，已配<strong>音标</strong>和<strong>发音按钮 🔊</strong>（点一下就能听）。📖 点<strong>「开始学习」</strong>即可：一轮里<strong>先复习到期词、再学新词</strong>。到期的词用「打字默写」来巩固拼写（可随时切成「看词想义」）；拼错的词会<strong>当场再插回一次</strong>，并按<strong>艾宾浩斯遗忘曲线</strong>重新排程——答对隔 1/2/3/5/8/15/30 天再见，答错当天重来。⚠️ <strong>虚词</strong>（are/in/so…）不用背中文，在句子里学——见本页最下方。</div>
 
-    <div class="card" data-search="家人 family mom dad brother sister son daughter wife husband cousin">
-      <h3>👨‍👩‍👧 家人 Family</h3>
-      <div class="tag">主题词</div>
-      <table>
-        <tr><th>单词</th><th>意思</th><th>单词</th><th>意思</th></tr>
-        <tr><td>mom<span class="ipa">/mɑːm/</span><button class="speak" data-word="mom"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>妈妈</td><td>dad<span class="ipa">/dæd/</span><button class="speak" data-word="dad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>爸爸</td></tr>
-        <tr><td>brother<span class="ipa">/ˈbrʌðər/</span><button class="speak" data-word="brother"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>兄弟</td><td>sister<span class="ipa">/ˈsɪstər/</span><button class="speak" data-word="sister"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>姐妹</td></tr>
-        <tr><td>wife<span class="ipa">/waɪf/</span><button class="speak" data-word="wife"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>妻子</td><td>husband<span class="ipa">/ˈhʌzbənd/</span><button class="speak" data-word="husband"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>丈夫</td></tr>
-        <tr><td>daughter<span class="ipa">/ˈdɔːtər/</span><button class="speak" data-word="daughter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>女儿</td><td>son<span class="ipa">/sʌn/</span><button class="speak" data-word="son"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>儿子</td></tr>
-        <tr><td>cousin<span class="ipa">/ˈkʌzn/</span><button class="speak" data-word="cousin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>堂/表兄弟姐妹</td><td></td><td></td></tr>
-      </table>
-    </div>
-
-    <div class="card" data-search="职业 job doctor teacher nurse lawyer writer chef student roommate">
-      <h3>💼 职业 Jobs</h3>
-      <div class="tag">主题词</div>
-      <table>
-        <tr><th>单词</th><th>意思</th><th>单词</th><th>意思</th></tr>
-        <tr><td>doctor<span class="ipa">/ˈdɑːktər/</span><button class="speak" data-word="doctor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>医生</td><td>teacher<span class="ipa">/ˈtiːtʃər/</span><button class="speak" data-word="teacher"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>老师</td></tr>
-        <tr><td>nurse<span class="ipa">/nɜːrs/</span><button class="speak" data-word="nurse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>护士</td><td>lawyer<span class="ipa">/ˈlɔːjər/</span><button class="speak" data-word="lawyer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>律师</td></tr>
-        <tr><td>writer<span class="ipa">/ˈraɪtər/</span><button class="speak" data-word="writer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>作家</td><td>chef<span class="ipa">/ʃef/</span><button class="speak" data-word="chef"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>厨师</td></tr>
-        <tr><td>student<span class="ipa">/ˈstuːdnt/</span><button class="speak" data-word="student"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>学生</td><td>roommate<span class="ipa">/ˈruːmmeɪt/</span><button class="speak" data-word="roommate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>室友</td></tr>
-      </table>
-    </div>
-
-    <div class="card" data-search="食物 food pizza sandwich burger salad dessert soup water coffee tea milk sugar ice menu">
-      <h3>🍕 食物与餐厅 Food & Restaurant</h3>
-      <div class="tag">主题词</div>
-      <table>
-        <tr><th>单词</th><th>意思</th><th>单词</th><th>意思</th></tr>
-        <tr><td>pizza<span class="ipa">/ˈpiːtsə/</span><button class="speak" data-word="pizza"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>披萨</td><td>sandwich<span class="ipa">/ˈsænwɪtʃ/</span><button class="speak" data-word="sandwich"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>三明治</td></tr>
-        <tr><td>burger<span class="ipa">/ˈbɜːrɡər/</span><button class="speak" data-word="burger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>汉堡</td><td>salad<span class="ipa">/ˈsæləd/</span><button class="speak" data-word="salad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>沙拉</td></tr>
-        <tr><td>dessert<span class="ipa">/dɪˈzɜːrt/</span><button class="speak" data-word="dessert"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>甜点</td><td>soup<span class="ipa">/suːp/</span><button class="speak" data-word="soup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>汤</td></tr>
-        <tr><td>water<span class="ipa">/ˈwɔːtər/</span><button class="speak" data-word="water"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>水</td><td>coffee<span class="ipa">/ˈkɔːfi/</span><button class="speak" data-word="coffee"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>咖啡</td></tr>
-        <tr><td>tea<span class="ipa">/tiː/</span><button class="speak" data-word="tea"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>茶</td><td>milk<span class="ipa">/mɪlk/</span><button class="speak" data-word="milk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>牛奶</td></tr>
-        <tr><td>sugar<span class="ipa">/ˈʃʊɡər/</span><button class="speak" data-word="sugar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>糖</td><td>ice<span class="ipa">/aɪs/</span><button class="speak" data-word="ice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>冰</td></tr>
-        <tr><td>menu<span class="ipa">/ˈmenjuː/</span><button class="speak" data-word="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>菜单</td><td>restaurant<span class="ipa">/ˈrestrɑːnt/</span><button class="speak" data-word="restaurant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>餐厅</td></tr>
-        <tr><td>delicious<span class="ipa">/dɪˈlɪʃəs/</span><button class="speak" data-word="delicious"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>美味的</td><td></td><td></td></tr>
-      </table>
-    </div>
-
-    <div class="card" data-search="衣服 clothes shirt skirt sweater scarf jacket hat bag">
-      <h3>👕 衣服与购物 Clothes & Shopping</h3>
-      <div class="tag">主题词</div>
-      <table>
-        <tr><th>单词</th><th>意思</th><th>单词</th><th>意思</th></tr>
-        <tr><td>shirt<span class="ipa">/ʃɜːrt/</span><button class="speak" data-word="shirt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>衬衫</td><td>skirt<span class="ipa">/skɜːrt/</span><button class="speak" data-word="skirt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>短裙</td></tr>
-        <tr><td>sweater<span class="ipa">/ˈswetər/</span><button class="speak" data-word="sweater"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>毛衣</td><td>scarf<span class="ipa">/skɑːrf/</span><button class="speak" data-word="scarf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>围巾</td></tr>
-        <tr><td>jacket<span class="ipa">/ˈdʒækɪt/</span><button class="speak" data-word="jacket"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>夹克</td><td>hat<span class="ipa">/hæt/</span><button class="speak" data-word="hat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>帽子</td></tr>
-        <tr><td>bag<span class="ipa">/bæɡ/</span><button class="speak" data-word="bag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>包</td><td>cheap<span class="ipa">/tʃiːp/</span><button class="speak" data-word="cheap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>便宜的</td></tr>
-        <tr><td>expensive<span class="ipa">/ɪkˈspensɪv/</span><button class="speak" data-word="expensive"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>贵的</td><td></td><td></td></tr>
-      </table>
-    </div>
-
-    <div class="card" data-search="颜色 color red green white">
-      <h3>🎨 颜色 Colors</h3>
-      <div class="tag">主题词</div>
-      <table>
-        <tr><th>单词</th><th>意思</th><th>单词</th><th>意思</th></tr>
-        <tr><td>red<span class="ipa">/red/</span><button class="speak" data-word="red"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>红色</td><td>green<span class="ipa">/ɡriːn/</span><button class="speak" data-word="green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>绿色</td></tr>
-        <tr><td>white<span class="ipa">/waɪt/</span><button class="speak" data-word="white"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>白色</td><td></td><td></td></tr>
-      </table>
-    </div>
-
-    <div class="card" data-search="动物 animal cat dog rabbit bird snake spider pet">
-      <h3>🐱 动物 Animals</h3>
-      <div class="tag">主题词</div>
-      <table>
-        <tr><th>单词</th><th>意思</th><th>单词</th><th>意思</th></tr>
-        <tr><td>cat<span class="ipa">/kæt/</span><button class="speak" data-word="cat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>猫</td><td>dog<span class="ipa">/dɔːɡ/</span><button class="speak" data-word="dog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>狗</td></tr>
-        <tr><td>rabbit<span class="ipa">/ˈræbɪt/</span><button class="speak" data-word="rabbit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>兔子</td><td>bird<span class="ipa">/bɜːrd/</span><button class="speak" data-word="bird"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>鸟</td></tr>
-        <tr><td>snake<span class="ipa">/sneɪk/</span><button class="speak" data-word="snake"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>蛇</td><td>spider<span class="ipa">/ˈspaɪdər/</span><button class="speak" data-word="spider"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>蜘蛛</td></tr>
-        <tr><td>pet<span class="ipa">/pet/</span><button class="speak" data-word="pet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>宠物</td><td></td><td></td></tr>
-      </table>
-    </div>
-
-    <div class="card" data-search="地点 place library museum university restaurant park house city neighborhood street">
-      <h3>📍 地点 Places</h3>
-      <div class="tag">主题词</div>
-      <table>
-        <tr><th>单词</th><th>意思</th><th>单词</th><th>意思</th></tr>
-        <tr><td>library<span class="ipa">/ˈlaɪbreri/</span><button class="speak" data-word="library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>图书馆</td><td>museum<span class="ipa">/mjuˈziːəm/</span><button class="speak" data-word="museum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>博物馆</td></tr>
-        <tr><td>university<span class="ipa">/ˌjuːnɪˈvɜːrsəti/</span><button class="speak" data-word="university"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>大学</td><td>park<span class="ipa">/pɑːrk/</span><button class="speak" data-word="park"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>公园</td></tr>
-        <tr><td>city<span class="ipa">/ˈsɪti/</span><button class="speak" data-word="city"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>城市</td><td>house<span class="ipa">/haʊs/</span><button class="speak" data-word="house"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>房子</td></tr>
-        <tr><td>street<span class="ipa">/striːt/</span><button class="speak" data-word="street"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>街道</td><td>neighborhood<span class="ipa">/ˈneɪbərhʊd/</span><button class="speak" data-word="neighborhood"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>街区</td></tr>
-        <tr><td>apartment<span class="ipa">/əˈpɑːrtmənt/</span><button class="speak" data-word="apartment"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>公寓</td><td></td><td></td></tr>
-      </table>
-    </div>
-
-    <div class="card" data-search="旅行 travel passport ticket gate seat customs sir">
-      <h3>✈️ 旅行与机场 Travel</h3>
-      <div class="tag">主题词</div>
-      <table>
-        <tr><th>单词</th><th>意思</th><th>单词</th><th>意思</th></tr>
-        <tr><td>passport<span class="ipa">/ˈpæspɔːrt/</span><button class="speak" data-word="passport"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>护照</td><td>ticket<span class="ipa">/ˈtɪkɪt/</span><button class="speak" data-word="ticket"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>票</td></tr>
-        <tr><td>gate<span class="ipa">/ɡeɪt/</span><button class="speak" data-word="gate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>登机口</td><td>seat<span class="ipa">/siːt/</span><button class="speak" data-word="seat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>座位</td></tr>
-        <tr><td>customs<span class="ipa">/ˈkʌstəmz/</span><button class="speak" data-word="customs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>海关</td><td>sir<span class="ipa">/sɜːr/</span><button class="speak" data-word="sir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>先生</td></tr>
-      </table>
-    </div>
-
-    <div class="card" data-search="语言 language English Chinese French Japanese Spanish Hindi Portuguese">
-      <h3>🗣️ 语言 Languages</h3>
-      <div class="tag">主题词</div>
-      <table>
-        <tr><th>单词</th><th>意思</th><th>单词</th><th>意思</th></tr>
-        <tr><td>English<span class="ipa">/ˈɪŋɡlɪʃ/</span><button class="speak" data-word="English"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>英语</td><td>Chinese<span class="ipa">/ˌtʃaɪˈniːz/</span><button class="speak" data-word="Chinese"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>中文</td></tr>
-        <tr><td>French<span class="ipa">/frentʃ/</span><button class="speak" data-word="French"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>法语</td><td>Japanese<span class="ipa">/ˌdʒæpəˈniːz/</span><button class="speak" data-word="Japanese"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>日语</td></tr>
-        <tr><td>Spanish<span class="ipa">/ˈspænɪʃ/</span><button class="speak" data-word="Spanish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>西班牙语</td><td>Portuguese<span class="ipa">/ˌpɔːrtʃəˈɡiːz/</span><button class="speak" data-word="Portuguese"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>葡萄牙语</td></tr>
-        <tr><td>Hindi<span class="ipa">/ˈhɪndi/</span><button class="speak" data-word="Hindi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>印地语</td><td></td><td></td></tr>
-      </table>
-    </div>
-
-    <div class="card" data-search="数字 number one two three four">
-      <h3>🔢 数字 Numbers</h3>
-      <div class="tag">主题词</div>
-      <table>
-        <tr><th>单词</th><th>意思</th><th>单词</th><th>意思</th></tr>
-        <tr><td>one<span class="ipa">/wʌn/</span><button class="speak" data-word="one"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>一</td><td>two<span class="ipa">/tuː/</span><button class="speak" data-word="two"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>二</td></tr>
-        <tr><td>three<span class="ipa">/θriː/</span><button class="speak" data-word="three"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>三</td><td>four<span class="ipa">/fɔːr/</span><button class="speak" data-word="four"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>四</td></tr>
-      </table>
-    </div>
-
-    <div class="card" data-search="形容词 adjective good great nice new old big small cute smart famous busy quiet delicious beautiful">
-      <h3>✨ 常用形容词 Adjectives</h3>
-      <div class="tag">主题词</div>
-      <table>
-        <tr><th>单词</th><th>意思</th><th>单词</th><th>意思</th></tr>
-        <tr><td>good<span class="ipa">/ɡʊd/</span><button class="speak" data-word="good"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>好的</td><td>great<span class="ipa">/ɡreɪt/</span><button class="speak" data-word="great"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>很棒的</td></tr>
-        <tr><td>nice<span class="ipa">/naɪs/</span><button class="speak" data-word="nice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>不错的</td><td>new<span class="ipa">/nuː/</span><button class="speak" data-word="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>新的</td></tr>
-        <tr><td>old<span class="ipa">/oʊld/</span><button class="speak" data-word="old"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>旧的/老的</td><td>big<span class="ipa">/bɪɡ/</span><button class="speak" data-word="big"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>大的</td></tr>
-        <tr><td>small<span class="ipa">/smɔːl/</span><button class="speak" data-word="small"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>小的</td><td>smart<span class="ipa">/smɑːrt/</span><button class="speak" data-word="smart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>聪明的</td></tr>
-        <tr><td>cute<span class="ipa">/kjuːt/</span><button class="speak" data-word="cute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>可爱的</td><td>famous<span class="ipa">/ˈfeɪməs/</span><button class="speak" data-word="famous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>有名的</td></tr>
-        <tr><td>busy<span class="ipa">/ˈbɪzi/</span><button class="speak" data-word="busy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>忙的</td><td>quiet<span class="ipa">/ˈkwaɪət/</span><button class="speak" data-word="quiet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>安静的</td></tr>
-        <tr><td>beautiful<span class="ipa">/ˈbjuːtɪfl/</span><button class="speak" data-word="beautiful"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>漂亮的</td><td></td><td></td></tr>
-      </table>
-    </div>
-
-    <div class="card" data-search="动词 verb like want need have speak study understand open close">
-      <h3>🏃 常用动词 Verbs</h3>
-      <div class="tag">主题词</div>
-      <table>
-        <tr><th>单词</th><th>意思</th><th>单词</th><th>意思</th></tr>
-        <tr><td>like<span class="ipa">/laɪk/</span><button class="speak" data-word="like"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>喜欢</td><td>want<span class="ipa">/wɑːnt/</span><button class="speak" data-word="want"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>想要</td></tr>
-        <tr><td>need<span class="ipa">/niːd/</span><button class="speak" data-word="need"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>需要</td><td>have<span class="ipa">/hæv/</span><button class="speak" data-word="have"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>有</td></tr>
-        <tr><td>speak<span class="ipa">/spiːk/</span><button class="speak" data-word="speak"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>说（语言）</td><td>study<span class="ipa">/ˈstʌdi/</span><button class="speak" data-word="study"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>学习</td></tr>
-        <tr><td>understand<span class="ipa">/ˌʌndərˈstænd/</span><button class="speak" data-word="understand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>理解</td><td>open<span class="ipa">/ˈoʊpən/</span><button class="speak" data-word="open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>打开</td></tr>
-        <tr><td>close<span class="ipa">/kloʊz/</span><button class="speak" data-word="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></td><td>关闭</td><td></td><td></td></tr>
-      </table>
-    </div>
+    <div id="wordCards"></div>
 
     <div class="card" data-search="虚词 不用背 are in so right is and or with of course">
       <h3>⚠️ 不用背的虚词（在句子里学）</h3>
@@ -501,22 +705,267 @@
       <div class="right">It's sunny and hot here.</div>
       <div class="why">说天气用 <strong>It's</strong>（= It is），不能用 <strong>That</strong>。</div>
     </div>
-
-    <div class="card" data-search="that 拼写 tant red skirt sale 指示代词">
-      <h3>错题 4 · that 拼错</h3>
-      <div class="wrong">Is tant red skirt on sale?</div>
-      <div class="right">Is that red skirt on sale?</div>
-      <div class="why"><strong>tant</strong> 不是词，你想说的是 <strong>that</strong>（那条，指较远的东西）。</div>
-    </div>
   </section>
 
   <!-- 全部 -->
   <section class="part" id="part-all"></section>
 
   <footer>Brad 的英语笔记 · 语法 + 词汇 + 错题</footer>
+
+  </div><!-- /.main -->
+</div><!-- /.wrap -->
+
+<!-- 复习模式 -->
+<div class="rv-mask" id="rvMask">
+  <div class="rv-panel">
+    <div class="rv-head">
+      <strong id="rvTitle">复习</strong>
+      <span class="cnt" id="rvCounter">1 / 20</span>
+      <button class="btn rv-exit" id="rvExit" title="退出复习">退出</button>
+    </div>
+    <div class="rv-bar-wrap">
+      <div class="rv-bar"><i id="rvProgress"></i></div>
+      <span class="rv-bar-label" id="rvBarLabel">0%</span>
+    </div>
+
+    <div class="rv-mode" id="rvMode">
+      <button class="btn" id="modeRecog">看词想义</button>
+      <button class="btn" id="modeType">打字默写</button>
+    </div>
+
+    <div class="rv-card" id="rvCard">
+      <div class="rv-word" id="rvWord"></div>
+      <div class="rv-ipa" id="rvIpa"></div>
+      <button class="speak" id="rvSpeak" data-word="" title="点击朗读">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <div class="rv-cn" id="rvCn" style="display:none"></div>
+      <div class="rv-dict" id="rvDict"></div>
+      <div class="rv-hint" id="rvHint">点卡片或下方按钮显示答案</div>
+    </div>
+
+    <div id="rvTypeBox" style="display:none">
+      <input class="rv-type-input" id="rvTypeInput" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="输入英文单词…">
+      <div class="rv-spell" id="rvSpell" style="display:none"></div>
+      <div class="rv-type-feedback" id="rvTypeFeedback"></div>
+    </div>
+
+    <div class="rv-actions" id="rvActions">
+      <button class="btn primary" id="rvShow">显示答案</button>
+      <button class="btn bad" id="rvNo" style="display:none">没记住</button>
+      <button class="btn ok" id="rvYes" style="display:none">记住了</button>
+    </div>
+
+    <div class="rv-done" id="rvDone" style="display:none">
+      <div id="rvDoneText"></div>
+      <div class="rv-actions" style="margin-top:14px">
+        <button class="btn" id="rvAgain" style="display:none">再练没记住的</button>
+        <button class="btn primary" id="rvNext" style="display:none">继续学下一批</button>
+        <button class="btn" id="rvClose">关闭</button>
+      </div>
+    </div>
+  </div>
 </div>
 
+<!-- 跨设备同步 -->
+<div class="rv-mask" id="syncMask">
+  <div class="rv-panel">
+    <div class="rv-head">
+      <strong>跨设备同步</strong>
+      <span class="cnt" id="syncState">未开启</span>
+    </div>
+
+    <div class="note" style="margin:0 0 12px;">✅ 已自动开启同步：学习进度、添加/删除的单词都会自动保存到服务器。<strong>登录同一账号</strong>即可跨设备同步，无需手动操作。</div>
+
+    <!-- 账号登录/注册（跨设备自动同步） -->
+    <div class="sync-label" id="acctLabel">账号（登录后跨设备自动同步）</div>
+    <div style="display:flex;gap:8px;">
+      <input class="sync-input" id="acctName" placeholder="账号名（3-32位）">
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px;">
+      <input class="sync-input" id="acctPwd" type="password" placeholder="密码（4-64位）">
+    </div>
+    <div class="rv-actions" style="margin-top:10px">
+      <button class="btn primary" id="acctLogin" style="flex:1">登录</button>
+      <button class="btn" id="acctRegister" style="flex:1">注册</button>
+      <button class="btn" id="acctLogout" style="display:none">退出账号</button>
+    </div>
+    <div class="sync-msg" id="acctMsg" style="min-height:0"></div>
+
+    <div style="margin:16px 0 8px;border-top:1px dashed var(--line)"></div>
+
+    <div class="sync-label" id="syncCodeToggle" style="cursor:pointer;user-select:none;">▸ 高级：用同步码绑定（无需账号）</div>
+    <div id="syncCodeArea" style="display:none;">
+      <div class="sync-label" style="margin-top:2px;">同步码（相当于钥匙，别外传）</div>
+      <div style="display:flex;gap:8px;">
+        <input class="sync-input" id="syncKey" readonly placeholder="正在生成…">
+        <button class="btn" id="syncCopy">复制</button>
+      </div>
+
+      <div class="sync-qr" id="syncQrWrap" style="display:none">
+        <div class="qr-box" id="syncQr"></div>
+        <div class="qr-hint">用另一台设备扫描这个二维码，自动填入同步码</div>
+      </div>
+
+      <div class="sync-label">在另一台设备上粘贴同一个同步码，就能共用进度</div>
+      <div style="display:flex;gap:8px;">
+        <input class="sync-input" id="syncJoin" placeholder="粘贴同步码">
+        <button class="btn primary" id="syncJoinBtn">用它同步</button>
+      </div>
+    </div>
+
+    <div class="rv-actions" style="margin-top:16px">
+      <button class="btn" id="syncNow">立即同步</button>
+      <button class="btn danger" id="syncOff">关闭同步</button>
+      <button class="btn primary" id="syncClose">完成</button>
+    </div>
+
+    <div class="sync-msg" id="syncMsg"></div>
+  </div>
+</div>
+
+<!-- 单词详情弹窗 -->
+<div class="rv-mask" id="wordMask">
+  <div class="rv-panel">
+    <div class="rv-head">
+      <strong id="wdTitle">单词</strong>
+      <span class="cnt" id="wdIpa"></span>
+    </div>
+    <div id="wdBody" style="font-size:14px;line-height:1.8;margin-top:10px;"></div>
+    <div class="rv-actions" style="margin-top:16px">
+      <button class="btn primary" id="wdClose" style="flex:1">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 添加单词 -->
+<div class="rv-mask" id="addMask">
+  <div class="rv-panel">
+    <div class="rv-head">
+      <strong>添加单词 / 短语</strong>
+      <button class="btn rv-exit" id="addClose" title="关闭">取消</button>
+    </div>
+    <div style="margin-top:14px">
+      <label class="sync-label">英文（短语带空格，如 me too）</label>
+      <input class="sync-input" id="addWord" placeholder="输入英文单词或短语…" style="width:100%">
+      <div class="sync-msg" id="addCheckMsg" style="min-height:0"></div>
+      <label class="sync-label">音标（留空自动补）</label>
+      <input class="sync-input" id="addIpa" placeholder="留空自动从词典补齐" style="width:100%">
+      <label class="sync-label">中文释义（留空自动补）</label>
+      <input class="sync-input" id="addCn" placeholder="留空自动从词典补齐" style="width:100%">
+      <div class="sync-msg" id="addMsg"></div>
+      <div class="rv-actions" style="margin-top:14px">
+        <button class="btn primary" id="addSave" style="flex:1">添加</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 导入单词 -->
+<div class="rv-mask" id="importMask">
+  <div class="rv-panel">
+    <div class="rv-head">
+      <strong>导入单词</strong>
+      <button class="btn rv-exit" id="importClose" title="关闭">取消</button>
+    </div>
+    <div style="margin-top:14px">
+      <label class="sync-label">粘贴单词列表（每行：单词、音标、中文，用 Tab 或空格分隔）</label>
+      <textarea class="sync-input" id="importText" rows="8" style="width:100%;resize:vertical;font-size:13px;line-height:1.7" placeholder="例如：&#10;near	/nɪr/	在附近&#10;apple	/ˈæp(ə)l/	苹果&#10;me too		我也是"></textarea>
+      <div class="sync-msg" id="importPreview" style="min-height:0;text-align:left"></div>
+      <div class="sync-msg" id="importMsg"></div>
+      <div class="rv-actions" style="margin-top:14px">
+        <button class="btn primary" id="importSave" style="flex:1">导入</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="words.js"></script>
+<script src="dict.js"></script>
 <script>
+  /* ============ 三态主题切换（浅色 → 护眼 → 深色，循环） ============ */
+  const THEME_KEY = 'english_notes_theme';
+  const THEMES = ['light', 'warm', 'dark'];
+  const THEME_META = {
+    light: { icon: '☀️', label: '浅色模式', attr: 'light' },
+    warm:  { icon: '🌤️', label: '护眼模式', attr: 'warm' },
+    dark:  { icon: '🌙', label: '深色模式', attr: 'dark' }
+  };
+  function applyTheme(name) {
+    const meta = THEME_META[name] || THEME_META.light;
+    document.documentElement.setAttribute('data-theme', meta.attr);
+    const icon = document.getElementById('theme-icon');
+    const label = document.getElementById('theme-label');
+    if (icon) icon.textContent = meta.icon;
+    if (label) label.textContent = meta.label;
+  }
+  (function initTheme() {
+    // 默认浅色（方案F 白底紫）
+    let cur = localStorage.getItem(THEME_KEY);
+    if (!THEMES.includes(cur)) cur = 'light';
+    applyTheme(cur);
+    document.getElementById('theme-toggle').addEventListener('click', function () {
+      const next = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length];
+      applyTheme(next);
+      localStorage.setItem(THEME_KEY, next);
+      cur = next;
+    });
+  })();
+
+  /* ============ 管理员登录态（复用加班统计的 admin 密码，右上角🔑登录） ============ */
+  const AUTH_LS = 'english_notes_admin';      // 存密码即已登录（与加班统计 ot_admin 一致，直接存密码）
+  function isAdmin() { return !!localStorage.getItem(AUTH_LS); }
+  function getAdminPwd() { return localStorage.getItem(AUTH_LS) || ''; }
+  function setAdmin(pwd) { localStorage.setItem(AUTH_LS, pwd); }
+  function clearAdmin() { localStorage.removeItem(AUTH_LS); }
+
+  // 登录：prompt 输密码 → /api/login 校验
+  function login() {
+    const pwd = prompt('管理员密码：');
+    if (pwd === null) return;               // 取消
+    fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pwd })
+    }).then(r => r.json()).then(d => {
+      if (d.ok) {
+        setAdmin(pwd);
+        refreshAdminUI();
+      } else {
+        alert(d.error || '密码错误');
+      }
+    }).catch(() => alert('登录失败，请检查网络'));
+  }
+  function logout() {
+    clearAdmin();
+    refreshAdminUI();
+  }
+
+  // 刷新登录态相关 UI：右上角按钮 + 写操作按钮显隐 + 删除按钮显隐 + 重渲染单词卡片
+  function refreshAdminUI() {
+    const btn = document.getElementById('adminBtn');
+    if (btn) {
+      const on = isAdmin();
+      btn.textContent = on ? '🔓 退出' : '🔑 登录';
+      btn.classList.toggle('locked', !on);
+      btn.title = on ? '退出登录' : '管理员登录';
+    }
+    // 写操作按钮：未登录隐藏（添加/导入/导出/重置/同步）
+    ['addWordBtn', 'importBtn', 'exportBtn', 'rvReset', 'rvSync'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = isAdmin() ? '' : 'none';
+    });
+    // 单词卡片重渲染：登录后显示删除✕，登出后隐藏
+    if (typeof renderWordCards === 'function') {
+      renderWordCards();
+      if (typeof buildAll === 'function') buildAll();
+    }
+  }
+  document.getElementById('adminBtn').addEventListener('click', function () {
+    if (isAdmin()) logout(); else login();
+  });
+
   const tabs = document.querySelectorAll('nav.tabs button');
   const parts = {
     grammar: document.getElementById('part-grammar'),
@@ -524,6 +973,106 @@
     errors: document.getElementById('part-errors'),
     all: document.getElementById('part-all')
   };
+
+  /* ============ 单词数据源 + 动态渲染 ============ */
+  // 内置词（words.js 的 window.WORDS）+ 用户自增词（localStorage）
+  const USER_WORDS_KEY = 'english_notes_user_words';
+  const DELETED_WORDS_KEY = 'english_notes_deleted_words';
+
+  function getUserWords() {
+    try { return JSON.parse(localStorage.getItem(USER_WORDS_KEY) || '[]') || []; }
+    catch (e) { return []; }
+  }
+  function saveUserWords(list) {
+    try { localStorage.setItem(USER_WORDS_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  // 删除清单（管理员删掉的词，含内置词）：字符串数组
+  function getDeletedWords() {
+    try { return JSON.parse(localStorage.getItem(DELETED_WORDS_KEY) || '[]') || []; }
+    catch (e) { return []; }
+  }
+  function saveDeletedWords(list) {
+    try { localStorage.setItem(DELETED_WORDS_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  // 合并本地与远端自增词：按 word 小写去重，本地优先（保留本地最新 ipa/cn）
+  function mergeUserWords(local, remote) {
+    const map = new Map();
+    (remote || []).forEach(it => map.set((it.word || '').toLowerCase(), it));
+    (local || []).forEach(it => map.set((it.word || '').toLowerCase(), it));
+    return Array.from(map.values());
+  }
+
+  // 合并内置 + 自增，返回 [{title, items:[{word,ipa,cn}]}]；自增词「我的单词」置顶
+  // 已删除的词（删除清单）会被过滤掉
+  function buildWordGroups() {
+    const deleted = new Set(getDeletedWords().map(w => w.toLowerCase()));
+    const builtin = (window.WORDS || []).map(g => ({
+      title: g.title,
+      items: g.items.filter(it => !deleted.has((it.word || '').trim().toLowerCase()))
+    })).filter(g => g.items.length > 0);
+    // 自增词只由 user_words 决定显示，不再受删除清单影响：
+    // 删除自增词时已从 user_words 移除；覆盖内置词时新增的自增词应正常显示
+    const mine = getUserWords();
+    if (mine.length) {
+      builtin.unshift({ title: '📝 我的单词 My Words', items: mine });
+    }
+    return builtin;
+  }
+
+  const SPEAK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+  function escHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  // 渲染单词卡片到 #wordCards（两列布局，每行两个词）
+  // 渲染单词卡片到 #wordCards（两列布局，每行两个词）
+  // highlightWord：渲染后要高亮闪烁的词（刚添加的）
+  function renderWordCards(highlightWord) {
+    const box = document.getElementById('wordCards');
+    if (!box) return;
+    const groups = buildWordGroups();
+    let html = '';
+    groups.forEach(g => {
+      const isMine = (g.title.indexOf('我的单词') >= 0);
+      html += '<div class="card"' + (isMine ? ' id="myWordsCard"' : '') + '>';
+      html += '<h3>' + escHtml(g.title) + '</h3>';
+      html += '<div class="tag">' + (isMine ? '我添加的' : '主题词') + '</div>';
+      html += '<table><tr><th>单词</th><th>单词</th></tr>';
+      const items = g.items;
+      for (let i = 0; i < items.length; i += 2) {
+        html += '<tr>';
+        html += cellHtml(items[i], isMine, highlightWord);
+        html += cellHtml(items[i + 1], isMine, highlightWord);
+        html += '</tr>';
+      }
+      html += '</table></div>';
+    });
+    box.innerHTML = html;
+    if (highlightWord) {
+      // 高亮刚添加的词，滚动到「我的单词」卡片
+      const el = box.querySelector('.just-added');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => el.classList.remove('just-added'), 2500);
+      }
+    }
+  }
+  function cellHtml(it, isMine, highlightWord) {
+    if (!it) return '<td class="word-cell"></td>';
+    const ipa = it.ipa ? '<span class="ipa">' + escHtml(it.ipa) + '</span>' : '';
+    const cn = it.cn ? '<span class="cn-word">' + escHtml(it.cn) + '</span>' : '';
+    const hl = (highlightWord && it.word.toLowerCase() === highlightWord.toLowerCase()) ? ' just-added' : '';
+    // 删除按钮：仅管理员登录后显示，所有单词（内置 + 自增）都可删
+    const del = isAdmin() ? '<button class="del-word" data-word="' + escHtml(it.word) + '" title="删除">✕</button>' : '';
+    return '<td class="word-cell' + hl + '">' + escHtml(it.word) + ipa +
+      '<button class="speak" data-word="' + escHtml(it.word) + '">' + SPEAK_SVG + '</button>' + cn + del + '</td>';
+  }
+  renderWordCards();
+  /* ================================================ */
+
+  // 初始化登录态 UI：未登录时隐藏写操作按钮（添加/导入/导出/重置/同步）
+  refreshAdminUI();
 
   // 全部页 = 合并其它三页内容
   function buildAll() {
@@ -537,6 +1086,303 @@
     });
   }
   buildAll();
+
+  /* ============ 添加单词 / 短语 ============ */
+  // 通过自己的后端 /api/english/dict 代理查词典（拼写校验 + 音标补全）
+
+  function showAddMask() {
+    document.getElementById('addWord').value = '';
+    document.getElementById('addIpa').value = '';
+    document.getElementById('addCn').value = '';
+    document.getElementById('addMsg').textContent = '';
+    setCheckMsg('', '');
+    document.getElementById('addMask').classList.add('show');
+    setTimeout(() => document.getElementById('addWord').focus(), 50);
+  }
+  function hideAddMask() {
+    document.getElementById('addMask').classList.remove('show');
+  }
+  // 拼写检测状态提示（addCheckMsg）
+  function setCheckMsg(text, state) {
+    const el = document.getElementById('addCheckMsg');
+    el.textContent = text;
+    el.style.color = state === 'ok' ? 'var(--ok)' : (state === 'warn' ? 'var(--err)' : 'var(--ink-soft)');
+  }
+  // 判断是否是单词（无空格）——短语则跳过词典校验
+  function isSingleWord(s) {
+    return /^[a-zA-Z][a-zA-Z'-]*$/.test(s) && !s.includes(' ');
+  }
+  // 查词典：返回 { ok, ipa, cn, suggest }；单词与短语都查（短语有道也支持）
+  async function lookupWord(word) {
+    try {
+      const r = await fetch('/api/english/dict?q=' + encodeURIComponent(word));
+      if (!r.ok) return { ok: true, ipa: '', cn: '', skipped: true };  // 接口异常不拦，仅不补音标
+      const data = await r.json();
+      if (data.ok) return { ok: true, ipa: data.ipa || '', cn: data.cn || '', skipped: !!data.skipped };
+      return { ok: false, ipa: '', cn: '', suggest: data.suggest || '' };
+    } catch (e) {
+      return { ok: true, ipa: '', cn: '', skipped: true };  // 网络异常不拦
+    }
+  }
+  document.getElementById('addWordBtn').addEventListener('click', showAddMask);
+  document.getElementById('addClose').addEventListener('click', hideAddMask);
+  document.getElementById('addMask').addEventListener('click', e => {
+    if (e.target === document.getElementById('addMask')) hideAddMask();
+  });
+  // 输入英文后自动检测拼写 + 补音标 + 补中文（防抖）
+  let checkTimer = null;
+  document.getElementById('addWord').addEventListener('input', () => {
+    const word = document.getElementById('addWord').value.trim();
+    document.getElementById('addIpa').value = '';  // 重置音标，等待重新补
+    document.getElementById('addCn').value = '';  // 重置中文，等待重新补
+    clearTimeout(checkTimer);
+    if (!word) { setCheckMsg('', ''); return; }
+    if (!isSingleWord(word)) {
+      // 短语：也尝试从词典补音标和中文，但不做拼写校验
+      checkTimer = setTimeout(async () => {
+        const res = await lookupWord(word);
+        let done = [];
+        if (res.ipa) { document.getElementById('addIpa').value = res.ipa; done.push('音标'); }
+        if (res.cn) { document.getElementById('addCn').value = res.cn; done.push('中文'); }
+        if (done.length) {
+          setCheckMsg('✓ 已补全' + done.join('、') + (done.length < 2 ? '，其余可手动填' : ''), 'ok');
+        } else {
+          setCheckMsg('短语未取到释义，可手动填', '');
+        }
+      }, 500);
+      return;
+    }
+    setCheckMsg('正在查词典…', '');
+    checkTimer = setTimeout(async () => {
+      const res = await lookupWord(word);
+      if (res.ok) {
+        let done = [];
+        if (res.ipa) { document.getElementById('addIpa').value = res.ipa; done.push('音标'); }
+        if (res.cn) { document.getElementById('addCn').value = res.cn; done.push('中文'); }
+        if (done.length) {
+          setCheckMsg('✓ 已补全' + done.join('、') + (done.length < 2 ? '，其余可手动填' : ''), 'ok');
+        } else {
+          setCheckMsg('✓ 拼写正确（未取到释义，可手动填）', 'ok');
+        }
+      } else {
+        const sug = res.suggest ? '，你是想输入 ' + res.suggest + ' 吗？' : '';
+        setCheckMsg('⚠ 词典查不到「' + word + '」，可能拼错了' + sug, 'warn');
+      }
+    }, 500);
+  });
+  document.getElementById('addSave').addEventListener('click', () => {
+    const word = document.getElementById('addWord').value.trim();
+    const ipa = document.getElementById('addIpa').value.trim();
+    const cn = document.getElementById('addCn').value.trim();
+    const msg = document.getElementById('addMsg');
+    if (!word || !cn) {
+      msg.textContent = '英文和中文都要填';
+      msg.style.color = 'var(--err)';
+      return;
+    }
+    // 查重（内置 + 自增）：已存在则询问是否覆盖
+    const groups = buildWordGroups();
+    const isBuiltin = (window.WORDS || []).some(g => g.items.some(it => (it.word || '').trim().toLowerCase() === word.toLowerCase()));
+    const inMine = getUserWords().some(it => (it.word || '').trim().toLowerCase() === word.toLowerCase());
+    if (isBuiltin || inMine) {
+      const src = isBuiltin ? '内置词' : '你之前添加的词';
+      if (!confirm('「' + word + '」已在词库里（' + src + '）。\n\n是否用新释义覆盖？\n覆盖后：' + (isBuiltin ? '原内置词条隐藏，改用新释义显示' : '直接更新该词的音标和中文释义') + '。')) {
+        return;
+      }
+      // 覆盖内置词：加进删除清单（隐藏原内置词条）+ 加进自增词（显示新释义）
+      if (isBuiltin) {
+        const deleted = getDeletedWords();
+        if (!deleted.some(d => d.toLowerCase() === word.toLowerCase())) deleted.push(word);
+        saveDeletedWords(deleted);
+      }
+      // 覆盖自增词：替换该词的 ipa/cn；覆盖内置词：新增一条自增词
+      let list = getUserWords();
+      if (inMine) {
+        list = list.map(it => (it.word || '').trim().toLowerCase() === word.toLowerCase() ? { word: word, ipa: ipa, cn: cn } : it);
+      } else {
+        list.push({ word: word, ipa: ipa, cn: cn });
+      }
+      saveUserWords(list);
+      renderWordCards(word);
+      buildAll();
+      if (window.__refreshWords) window.__refreshWords();
+      if (window.__pushUserWords) window.__pushUserWords();
+      msg.textContent = '已覆盖「' + word + '」的释义';
+      msg.style.color = 'var(--ok)';
+      setTimeout(hideAddMask, 1100);
+      return;
+    }
+    // 单词且还未校验/校验失败时，先同步校验一次（防抖未触发就点添加）
+    if (isSingleWord(word)) {
+      const cm = document.getElementById('addCheckMsg');
+      if (cm.textContent.indexOf('⚠') === 0) {
+        msg.textContent = '拼写可能错误，请确认后重试（或强制点两次添加）';
+        msg.style.color = 'var(--err)';
+        return;
+      }
+    }
+    // 重新添加：若这个词之前被删过（在删除清单里），先解除删除状态
+    const deleted = getDeletedWords();
+    const dw = deleted.filter(d => d.toLowerCase() !== word.toLowerCase());
+    if (dw.length !== deleted.length) saveDeletedWords(dw);
+    const list = getUserWords();
+    list.push({ word: word, ipa: ipa, cn: cn });
+    saveUserWords(list);
+    renderWordCards(word);   // 传入新词，置顶「我的单词」并高亮闪烁
+    buildAll();              // 「全部」页也要刷新
+    if (window.__refreshWords) window.__refreshWords();
+    if (window.__pushUserWords) window.__pushUserWords();  // 同步到服务器
+    msg.textContent = '已添加「' + word + '」，显示在顶部「我的单词」';
+    msg.style.color = 'var(--ok)';
+    setTimeout(hideAddMask, 1100);
+  });
+
+  // 删除单词：事件委托（渲染是动态的）。登录后所有词（内置 + 自增）都可删
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('.del-word');
+    if (!btn) return;
+    const w = btn.dataset.word;
+    if (!isAdmin()) { login(); return; }  // 双保险：未登录不删
+    if (!confirm('删除单词「' + w + '」吗？删除后会从单词本隐藏，不再出现。')) return;
+    // 加入删除清单（内置词也能删）；同时从自增词里移除
+    const deleted = getDeletedWords();
+    if (!deleted.some(d => d.toLowerCase() === w.toLowerCase())) deleted.push(w);
+    saveDeletedWords(deleted);
+    let list = getUserWords();
+    list = list.filter(it => (it.word || '').trim().toLowerCase() !== w.toLowerCase());
+    saveUserWords(list);
+    renderWordCards();
+    buildAll();
+    if (window.__refreshWords) window.__refreshWords();
+    if (window.__pushUserWords) window.__pushUserWords();  // 同步删除
+  });
+  /* ============ 导出单词 ============ */
+  function exportWords() {
+    const groups = buildWordGroups();
+    // 逐行：单词\t音标\t中文，主题作为分隔标题
+    const lines = [];
+    groups.forEach(g => {
+      lines.push('# ' + g.title);
+      g.items.forEach(it => {
+        const w = (it.word || '').trim();
+        const ipa = (it.ipa || '').trim();
+        const cn = (it.cn || '').trim();
+        if (!w) return;
+        lines.push(ipa ? `${w}\t${ipa}\t${cn}` : `${w}\t\t${cn}`);
+      });
+      lines.push('');
+    });
+    const text = lines.join('\n');
+    // 下载为 .txt 文件
+    const blob = new Blob(['\ufeff' + text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = '英语单词_' + new Date().toISOString().slice(0, 10) + '.txt';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+  document.getElementById('exportBtn').addEventListener('click', exportWords);
+  /* ============ 导入单词 ============ */
+  // 解析导入文本：每行「单词 音标 中文」，分隔符支持 Tab 或连续空格
+  function parseImport(text) {
+    const items = [];
+    const lines = text.split(/\r?\n/);
+    for (let line of lines) {
+      line = line.trim();
+      if (!line || line.startsWith('#')) continue;  // 跳过空行和主题标题行
+      // 拆分：优先按 Tab，否则按连续空格（音标里可能有空格，但一般少见）
+      let parts;
+      if (line.indexOf('\t') >= 0) {
+        parts = line.split('\t').map(s => s.trim());
+      } else {
+        parts = line.split(/\s{2,}/).map(s => s.trim());
+      }
+      const word = parts[0] || '';
+      if (!word) continue;
+      // 去掉空列，剩下的：第1个非空是音标（以/或[开头）或中文
+      const rest = parts.slice(1).filter(s => s !== '');
+      let ipa = '', cn = '';
+      if (rest.length) {
+        if (/^[\/\[]/.test(rest[0])) {
+          ipa = rest[0];
+          cn = rest.slice(1).join(' ');
+        } else {
+          // 第一个是中文；如果后面还有以 / 开头的则是音标（顺序异常时兜底）
+          const ipaIdx = rest.findIndex(s => /^[\/\[]/.test(s));
+          if (ipaIdx > 0) {
+            ipa = rest[ipaIdx];
+            cn = rest.filter((s, i) => i !== ipaIdx).join(' ');
+          } else {
+            cn = rest.join(' ');
+          }
+        }
+      }
+      if (word) items.push({ word: word, ipa: ipa, cn: cn });
+    }
+    return items;
+  }
+  function showImportMask() {
+    document.getElementById('importText').value = '';
+    document.getElementById('importPreview').textContent = '';
+    document.getElementById('importMsg').textContent = '';
+    document.getElementById('importMask').classList.add('show');
+    setTimeout(() => document.getElementById('importText').focus(), 50);
+  }
+  function hideImportMask() {
+    document.getElementById('importMask').classList.remove('show');
+  }
+  document.getElementById('importBtn').addEventListener('click', showImportMask);
+  document.getElementById('importClose').addEventListener('click', hideImportMask);
+  document.getElementById('importMask').addEventListener('click', e => {
+    if (e.target === document.getElementById('importMask')) hideImportMask();
+  });
+  // 粘贴后实时预览解析结果
+  document.getElementById('importText').addEventListener('input', () => {
+    const items = parseImport(document.getElementById('importText').value);
+    const el = document.getElementById('importPreview');
+    if (!items.length) { el.textContent = ''; return; }
+    const sample = items.slice(0, 5).map(it => it.word + (it.cn ? '=' + it.cn : '')).join('、');
+    el.textContent = '识别到 ' + items.length + ' 个词：' + sample + (items.length > 5 ? '…' : '');
+    el.style.color = 'var(--ok)';
+  });
+  document.getElementById('importSave').addEventListener('click', () => {
+    const items = parseImport(document.getElementById('importText').value);
+    const msg = document.getElementById('importMsg');
+    if (!items.length) {
+      msg.textContent = '没有识别到有效单词，请检查格式';
+      msg.style.color = 'var(--err)';
+      return;
+    }
+    const existing = buildWordGroups().flatMap(g => g.items.map(it => (it.word || '').toLowerCase()));
+    const existingSet = new Set(existing);
+    let added = 0, skipped = 0;
+    const list = getUserWords();
+    items.forEach(it => {
+      const w = it.word;
+      if (!w) return;
+      if (existingSet.has(w.toLowerCase())) { skipped++; return; }
+      list.push({ word: w, ipa: it.ipa || '', cn: it.cn || '' });
+      existingSet.add(w.toLowerCase());
+      added++;
+    });
+    saveUserWords(list);
+    renderWordCards();
+    buildAll();
+    if (window.__refreshWords) window.__refreshWords();
+    if (window.__pushUserWords) window.__pushUserWords();
+    if (added) {
+      msg.textContent = '成功导入 ' + added + ' 个词' + (skipped ? '，跳过 ' + skipped + ' 个已存在的' : '');
+      msg.style.color = 'var(--ok)';
+      setTimeout(hideImportMask, 1200);
+    } else {
+      msg.textContent = '这些词都已经存在了，无需导入';
+      msg.style.color = 'var(--ink-soft)';
+    }
+  });
+  /* ============================================ */
 
   function switchPart(name) {
     tabs.forEach(t => t.classList.toggle('active', t.dataset.part === name));
@@ -603,6 +1449,60 @@
     speak(btn.dataset.word, btn);
   });
 
+  // 点单词本的单词文字，弹出完整词条详情（词性+多释义+例句）
+  function showWordDetail(word, ipa) {
+    let d = (window.EN_DICT || {})[word];
+    const title = document.getElementById('wdTitle');
+    const ipaEl = document.getElementById('wdIpa');
+    const body = document.getElementById('wdBody');
+    title.textContent = word;
+    ipaEl.textContent = ipa || '';
+    if (!d) {
+      // 内置词条没有 → 回退到手动添加的词（user_words），用它的中文释义展示
+      const mine = getUserWords().find(it => (it.word || '').trim().toLowerCase() === word.toLowerCase());
+      if (mine && mine.cn) {
+        d = { pos: '', defs: [mine.cn], ex: '', cn: '' };
+      }
+    }
+    if (!d) {
+      body.innerHTML = '<span style="color:var(--ink-soft)">暂无详细词条</span>';
+    } else {
+      let html = '';
+      if (d.pos) {
+        html += '<div><span style="color:var(--accent);font-weight:700">' + esc2(d.pos) + '</span> ';
+      }
+      html += '<span>' + (d.defs || []).map(esc2).join('；') + '</span>';
+      if (d.pos) html += '</div>';
+      if (d.ex) {
+        html += '<div style="margin-top:10px;color:var(--ink)"><i>' + esc2(d.ex) + '</i></div>';
+        if (d.cn) html += '<div style="color:var(--ink-soft)">' + esc2(d.cn) + '</div>';
+      }
+      body.innerHTML = html;
+    }
+    document.getElementById('wordMask').classList.add('show');
+  }
+  function esc2(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  document.addEventListener('click', (e) => {
+    // 点 .speak 已在上面的委托处理；这里只处理单词文字的点击
+    if (e.target.closest('.speak')) return;
+    const td = e.target.closest('td');
+    if (!td) return;
+    // 只在单词本（含"全部"页克隆的）里生效：td 内有 .speak 按钮才说明是单词格
+    const speakBtn = td.querySelector('button.speak');
+    if (!speakBtn) return;
+    const word = speakBtn.dataset.word;
+    const ipaEl = td.querySelector('.ipa');
+    showWordDetail(word, ipaEl ? ipaEl.textContent.trim() : '');
+  });
+
+  document.getElementById('wdClose').addEventListener('click', () => {
+    document.getElementById('wordMask').classList.remove('show');
+  });
+  document.getElementById('wordMask').addEventListener('click', (e) => {
+    if (e.target === document.getElementById('wordMask')) document.getElementById('wordMask').classList.remove('show');
+  });
+
   // 搜索
   const search = document.getElementById('search');
   search.addEventListener('input', () => {
@@ -616,6 +1516,980 @@
       });
     });
   });
+
+  /* ============ 单词复习（间隔重复 + 打字默写） ============ */
+  (function () {
+    const LS_KEY = 'english_notes_srs_v1';
+    const DEFAULT_ROUND = 20;
+    const ROUND_SIZE_KEY = 'english_notes_round_size';
+    const DAY = 86400000;
+    // 间隔重复档位：答对升一档，答错归零；due = 下次到期时间戳
+    // 按天优化版艾宾浩斯遗忘曲线：前段密集（1→2→3→5→8 天），后段拉开（15→30 天），符合记忆巩固规律
+    const INTERVALS = [0, 2, 3, 5, 8, 15, 30, 60];
+    // 虚词清单：页尾「不用背的虚词」里那些，复习时自动豁免打字默写，走「看词想义」
+    // （虚词没有「拼写」可言，硬要求默写只会别扭）
+    const FUNCTION_WORDS = new Set(['are', 'is', 'in', 'so', 'right', 'and', 'or', 'with', 'too', 'only', 'very', 'of course', 'here', 'there']);
+    const isFunctionWord = w => FUNCTION_WORDS.has((w || '').toLowerCase());
+    const $ = id => document.getElementById(id);
+    const wpart = document.getElementById('part-words');
+    if (!wpart) return;
+
+    // 从数据源抓词条（window.WORDS 内置 + 用户自增词），不再依赖 DOM 表格
+    function collectWords() {
+      const map = new Map();
+      buildWordGroups().forEach(g => {
+        g.items.forEach(it => {
+          const word = (it.word || '').trim();
+          const cn = (it.cn || '').trim();
+          if (!word || !cn) return;
+          if (!map.has(word)) {
+            map.set(word, { word: word, ipa: it.ipa || '', cn: cn });
+          }
+        });
+      });
+      return Array.from(map.values());
+    }
+
+    let words = collectWords();
+
+    // 供「添加单词」后刷新：重新抓词 + 刷统计
+    window.__refreshWords = function () {
+      words = collectWords();
+      refreshStats();
+    };
+    // 每轮词数：从下拉框读取，默认 20，持久化到 localStorage
+    const SIZE_OPTS = [5, 10, 15, 20, 30, 50];
+    let roundSize = DEFAULT_ROUND;
+    try { roundSize = parseInt(localStorage.getItem(ROUND_SIZE_KEY) || '', 10) || DEFAULT_ROUND; } catch (e) { roundSize = DEFAULT_ROUND; }
+    function initSizeSelect() {
+      const sel = $('rvSize');
+      if (!sel) return;
+      sel.innerHTML = SIZE_OPTS.map(n =>
+        '<option value="' + n + '"' + (n === roundSize ? ' selected' : '') + '>' + n + '</option>'
+      ).join('');
+      sel.addEventListener('change', () => {
+        roundSize = parseInt(sel.value, 10) || DEFAULT_ROUND;
+        try { localStorage.setItem(ROUND_SIZE_KEY, String(roundSize)); } catch (e) {}
+      });
+    }
+    initSizeSelect();
+
+    let prog = {};
+    try { prog = JSON.parse(localStorage.getItem(LS_KEY) || '{}') || {}; } catch (e) { prog = {}; }
+
+    // 旧数据迁移：早期版本只有 {lv,r,w,t}，没有 due；有 lv 但缺 due 的记录补一个
+    // due = now + INTERVALS[lv]*DAY（按当前档位从今天起算下次到期），避免旧词被误判「今天到期」
+    function migrateProg() {
+      let changed = false;
+      const now = Date.now();
+      Object.keys(prog).forEach(w => {
+        const p = prog[w];
+        if (p && typeof p === 'object' && !('due' in p) && ('lv' in p)) {
+          const lv = Math.min(INTERVALS.length - 1, Math.max(0, p.lv | 0));
+          p.due = now + INTERVALS[lv] * DAY;
+          changed = true;
+        }
+      });
+      if (changed) saveProg();
+    }
+    migrateProg();
+
+    function saveProg() { try { localStorage.setItem(LS_KEY, JSON.stringify(prog)); } catch (e) {} }
+    function hasRec(w) { return prog[w] && typeof prog[w] === 'object'; }
+    function levelOf(w) { const p = prog[w]; return p ? (p.lv | 0) : 0; }
+    function dueOf(w) { const p = prog[w]; return p ? (p.due | 0) : 0; }
+    // 已掌握 = 档位 >= 2 且当前不到期（不显示「已掌握」的那些快到期的词）
+    function masteredCount() { return words.filter(o => levelOf(o.word) >= 2 && dueOf(o.word) > Date.now()).length; }
+    // 真正「到期」的已学词（有记录且 due <= now）；新词不算到期
+    function dueCount() { return words.filter(o => hasRec(o.word) && dueOf(o.word) <= Date.now()).length; }
+    // 新词数（完全没学过）
+    function newCount() { return words.filter(o => !hasRec(o.word)).length; }
+
+    function refreshStats() {
+      $('rvTotal').textContent = words.length;
+      $('rvMastered').textContent = masteredCount();
+      const due = dueCount();
+      const dueEl = $('rvDue');
+      if (dueEl) dueEl.textContent = due;
+      const newEl = $('rvNew');
+      if (newEl) newEl.textContent = newCount();
+      updateSmartTip();
+    }
+    // 智能提示：根据当前状态，告诉用户现在该干嘛
+    function updateSmartTip() {
+      const el = $('smartTip');
+      if (!el) return;
+      const due = dueCount();
+      const fresh = newCount();
+      const weak = buildWeakPool().length;
+      let html = '';
+      if (due > 0) {
+        html = '📅 有 <b>' + due + '</b> 个词已到期，点「开始学习」优先巩固它们（会自动穿插新词）。';
+      } else if (fresh > 0) {
+        html = '🌱 还有 <b>' + fresh + '</b> 个生词，点「开始学习」按顺序继续学。';
+      } else if (weak > 0) {
+        html = '✅ 生词都学完了，也没有到期词。有 <b>' + weak + '</b> 个易错词可再练练。';
+      } else {
+        html = '🎉 都学完且没有待复习的词了，保持住！';
+      }
+      el.innerHTML = html;
+      el.classList.add('show');
+    }
+    refreshStats();
+
+    let queue = [], idx = 0, rightSet = new Set(), wrongSet = new Set(), cur = null, revealed = false, retry = false;
+    let roundNewCount = 0, roundInitLen = 0;  // 本轮新学词数 + 初始队列长度（结束页小结用）
+    // 本轮已「插回过一次」的错词，避免同一个词无限插回
+    let requeued = new Set();
+
+    function shuffle(a) {
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = a[i]; a[i] = a[j]; a[j] = t;
+      }
+      return a;
+    }
+
+    // 生词队列：按 words 顺序（主题顺序），只取「没学过」的词 → 记住学习位置
+    function buildNewPool() {
+      return words.filter(o => !hasRec(o.word));
+    }
+    // 复习队列：已学过且到期的词
+    function buildReviewPool() {
+      const now = Date.now();
+      return words.filter(o => hasRec(o.word) && dueOf(o.word) <= now);
+    }
+    // 易错词队列：历史答错次数 w >= 1 的词，按错误次数降序（错得越多越靠前）
+    function buildWeakPool() {
+      return words
+        .filter(o => hasRec(o.word) && (prog[o.word].w | 0) >= 1)
+        .sort((a, b) => (prog[b.word].w | 0) - (prog[a.word].w | 0));
+    }
+
+    let mode = 'recog';  // recog = 看词想义，type = 打字默写（用户/本轮默认选择）
+    let curMode = 'recog';  // 当前这张卡实际渲染的模式：虚词强制 recog，其余跟随 mode
+    let roundKind = 'new';  // 当前轮类型：new = 学新词（融合到期词），again = 再练错词
+
+    // 融合队列：到期词 + 新词 五五开（各占一半，不足的一方用另一方补足）。
+    // 避免「到期词优先塞满」导致新词永远挤不进来。
+    function buildMixedPool() {
+      const due = shuffle(buildReviewPool());
+      const fresh = buildNewPool();
+      const half = Math.ceil(roundSize / 2);
+      const duePick = due.slice(0, half);
+      const freshPick = fresh.slice(0, half);
+      let mixed = duePick.concat(freshPick);
+      // 某一方不足时，用另一方补足到 roundSize
+      if (mixed.length < roundSize) {
+        const restDue = due.slice(half, roundSize - freshPick.length);
+        const restFresh = fresh.slice(half, roundSize - duePick.length);
+        mixed = mixed.concat(restDue, restFresh);
+      }
+      return mixed.slice(0, roundSize);
+    }
+
+    function startRound(opts) {
+      opts = opts || {};
+      if (!words.length) { alert('没有找到单词数据'); return; }
+      let picked = opts.list;
+      if (!picked) {
+        if (opts.kind === 'weak') {
+          // 易错词：按错次降序
+          picked = buildWeakPool().slice(0, roundSize);
+        } else {
+          // 默认「开始学习」：融合到期词 + 新词
+          picked = buildMixedPool();
+        }
+      }
+      if (!picked.length) {
+        alert('没有可学习的词了。新词都学完、也没有到期词，都复习完啦 🎉');
+        return;
+      }
+      roundKind = opts.kind || 'new';
+      queue = picked.slice();
+      idx = 0; rightSet = new Set(); wrongSet = new Set();
+      requeued = new Set();
+      // 学新词（融合）轮：记录本轮新学词数 + 初始长度，用于结束页文案
+      roundNewCount = queue.filter(o => !hasRec(o.word)).length;
+      roundInitLen = queue.length;
+      // 本轮若含到期词，默认用「打字默写」逼拼写；纯新词轮默认「看词想义」。用户可随时手动切模式。
+      const hasDue = queue.some(o => hasRec(o.word));
+      mode = hasDue ? 'type' : 'recog';
+      $('rvTitle').textContent = opts.title || '学习';
+      $('rvMask').classList.add('show');
+      $('rvDone').style.display = 'none';
+      $('rvCard').style.display = 'flex';
+      $('rvActions').style.display = 'flex';
+      setModeUI(mode);
+      showCard();
+    }
+
+    function setModeUI(m) {
+      mode = m;
+      refreshModeUI();
+    }
+    // 按「当前卡实际模式 curMode」刷新模式按钮高亮 + 输入框显隐（虚词豁免时按钮会跟着跳到「看词想义」）
+    function refreshModeUI() {
+      const m = curMode;
+      $('modeRecog').classList.toggle('on', m === 'recog');
+      $('modeType').classList.toggle('on', m === 'type');
+      const typeMode = m === 'type';
+      $('rvTypeBox').style.display = typeMode ? 'block' : 'none';
+    }
+
+    function showCard() {
+      if (idx >= queue.length) { finish(); return; }
+      cur = queue[idx];
+      revealed = false;
+      hideDict();
+      // 虚词（is/in/so/of course…）没有「拼写」可言，自动豁免默写，走「看词想义」；
+      // 其余词跟随用户/本轮默认的 mode
+      curMode = isFunctionWord(cur.word) ? 'recog' : mode;
+      refreshModeUI();
+      if (curMode === 'type') {
+        // 打字模式：只显示中文和音标，英文用圆点遮蔽，让用户拼写
+        $('rvWord').textContent = '••••••';
+        $('rvWord').style.letterSpacing = '6px';
+        $('rvWord').style.color = 'var(--ink-soft)';
+        $('rvWord').style.fontSize = '28px';
+        $('rvIpa').textContent = cur.ipa || '';
+        $('rvIpa').style.display = cur.ipa ? 'block' : 'none';
+        $('rvSpeak').dataset.word = cur.word;
+        $('rvCn').textContent = cur.cn;
+        $('rvCn').style.display = 'block';
+        $('rvHint').textContent = '拼出这个单词（点喇叭或按空格重听发音）';
+        $('rvHint').style.display = 'block';
+        $('rvShow').style.display = 'none';
+        $('rvYes').style.display = 'none';
+        $('rvNo').style.display = 'none';
+        // 清空输入框
+        const inp = $('rvTypeInput');
+        inp.value = '';
+        inp.classList.remove('err', 'ok');
+        inp.disabled = false;
+        $('rvTypeFeedback').textContent = '';
+        $('rvTypeFeedback').className = 'rv-type-feedback';
+        $('rvSpell').innerHTML = '';
+        $('rvSpell').style.display = 'none';
+        retry = false;
+        // 自动聚焦输入框，免去每次鼠标点击（延迟一帧等弹窗/切换动画完成）
+        setTimeout(() => { if (curMode === 'type' && !inp.disabled) inp.focus(); }, 30);
+      } else {
+        // 看词想义模式
+        $('rvWord').textContent = cur.word;
+        $('rvWord').style.letterSpacing = '.5px';
+        $('rvWord').style.color = '';
+        $('rvWord').style.fontSize = '';
+        $('rvIpa').textContent = cur.ipa || '';
+        $('rvIpa').style.display = cur.ipa ? 'block' : 'none';
+        $('rvSpeak').dataset.word = cur.word;
+        $('rvCn').textContent = cur.cn;
+        $('rvCn').style.display = 'none';
+        $('rvHint').textContent = isFunctionWord(cur.word)
+          ? '虚词不用背，感受下用法即可，点卡片看意思'
+          : '点卡片或下方按钮显示答案';
+        $('rvHint').style.display = 'block';
+        $('rvShow').style.display = 'block';
+        $('rvYes').style.display = 'none';
+        $('rvNo').style.display = 'none';
+      }
+      // 计数基于「本轮原始词数」roundInitLen，插回的重练词不额外增加总数
+      const shown = Math.min(idx + 1, roundInitLen);
+      $('rvCounter').textContent = shown + ' / ' + roundInitLen;
+      updateProgress();
+    }
+
+    // 统一更新进度：进度条宽度 + 顶部计数 + 底部百分比（都基于 roundInitLen）
+    function updateProgress() {
+      const total = roundInitLen || queue.length || 1;
+      const shown = Math.min(idx + 1, total);
+      const pct = Math.round(idx / total * 100);
+      $('rvProgress').style.width = pct + '%';
+      const barLabel = $('rvBarLabel');
+      if (barLabel) barLabel.textContent = pct + '%';
+    }
+
+    function reveal() {
+      if (revealed || !cur) return;
+      revealed = true;
+      $('rvCn').style.display = 'block';
+      $('rvHint').style.display = 'none';
+      showDict(cur.word);
+      if (curMode === 'type') {
+        // 打字模式 reveal 直接显示答案并判定
+        $('rvWord').textContent = cur.word;
+        $('rvWord').style.letterSpacing = '.5px';
+        const inp = $('rvTypeInput');
+        inp.disabled = true;
+      } else {
+        $('rvShow').style.display = 'none';
+        $('rvYes').style.display = 'block';
+        $('rvNo').style.display = 'block';
+      }
+    }
+
+    // 间隔重复：答对升档、答错归零；due 由档位对应的间隔决定
+    // 答错时 lv 归 0、due 设「明天」而非「现在」：当场插回已负责巩固，
+    // 避免同一个词在下一轮又作为「到期词」立刻冒出来（消除双重重复）
+    function schedule(w, ok) {
+      const p = prog[w] || { lv: 0, r: 0, w: 0, t: 0, due: 0 };
+      if (ok) {
+        p.lv = Math.min(INTERVALS.length - 1, (p.lv | 0) + 1);
+        p.r = (p.r | 0) + 1;
+      } else {
+        p.lv = 0;
+        p.w = (p.w | 0) + 1;
+      }
+      p.t = Date.now();
+      p.due = ok ? Date.now() + INTERVALS[p.lv] * DAY : Date.now() + DAY;
+      prog[w] = p;
+    }
+
+    function advance() {
+      idx++;
+      updateProgress();
+      refreshStats();
+      schedulePush();
+      showCard();
+    }
+
+    // 错词当场插回：拼错的词在本轮末尾再出现一次，加深记忆（每个词最多插回一次，防死循环）
+    function requeueForRetry(word) {
+      if (!requeued.has(word)) {
+        requeued.add(word);
+        const item = words.find(o => o.word === word);
+        if (item) queue.push(item);
+      }
+    }
+
+    function grade(ok) {
+      if (curMode === 'recog' && !revealed) return;
+      if (!cur) return;
+      const w = cur.word;
+      schedule(w, ok);
+      saveProg();
+      if (ok) {
+        wrongSet.delete(w); rightSet.add(w);
+      } else {
+        rightSet.delete(w); wrongSet.add(w); requeueForRetry(w);
+      }
+      advance();
+    }
+
+    // 缩写归一化：把常见缩写统一展开成完整形式，再比较。
+    // 这样「it's」和「it is」、「don't」和「do not」等算作等价，不因缩写/展开形式不同而误判。
+    const CONTRACTIONS = [
+      [/it's/g, 'it is'], [/i'm/g, 'i am'], [/you're/g, 'you are'], [/we're/g, 'we are'],
+      [/they're/g, 'they are'], [/he's/g, 'he is'], [/she's/g, 'she is'], [/that's/g, 'that is'],
+      [/what's/g, 'what is'], [/who's/g, 'who is'], [/here's/g, 'here is'], [/there's/g, 'there is'],
+      [/how's/g, 'how is'], [/where's/g, 'where is'], [/when's/g, 'when is'], [/why's/g, 'why is'],
+      [/don't/g, 'do not'], [/doesn't/g, 'does not'], [/didn't/g, 'did not'], [/can't/g, 'cannot'],
+      [/won't/g, 'will not'], [/isn't/g, 'is not'], [/aren't/g, 'are not'], [/wasn't/g, 'was not'],
+      [/weren't/g, 'were not'], [/haven't/g, 'have not'], [/hasn't/g, 'has not'], [/hadn't/g, 'had not'],
+      [/i'll/g, 'i will'], [/you'll/g, 'you will'], [/we'll/g, 'we will'], [/they'll/g, 'they will'],
+      [/i'd/g, 'i would'], [/you'd/g, 'you would'], [/let's/g, 'let us'], [/i've/g, 'i have'],
+      [/you've/g, 'you have'], [/we've/g, 'we have'], [/they've/g, 'they have'],
+    ];
+    function normalizeForCompare(s) {
+      let r = (s || '').toLowerCase().trim().replace(/\s+/g, ' ');
+      // 先把「'」和「’」（弯引号）统一成 ASCII 撇号
+      r = r.replace(/[’‘]/g, "'");
+      for (const [re, full] of CONTRACTIONS) {
+        r = r.replace(re, full);
+      }
+      return r;
+    }
+
+    // 打字判定：逐字符比对（忽略首尾空格、大小写不敏感、缩写/展开形式等价）。
+    // 第一次打错 → 标出错误字母 + 显示正确拼写，要求重打；重打对才算过（但记作「曾打错」，排到后续复习）
+    function checkType() {
+      if (revealed || !cur) return;
+      const inp = $('rvTypeInput');
+      const typed = inp.value.trim();
+      if (!typed) return;
+      const target = cur.word.trim();
+
+      if (normalizeForCompare(typed) === normalizeForCompare(target)) {
+        // 拼对了
+        if (retry) {
+          // 这是重打后拼对的：算过关，但当作「答错一次」处理（降档、明天再复习），因为第一次拼错了
+          inp.classList.remove('err');
+          inp.classList.add('ok');
+          inp.disabled = true;
+          revealed = true;
+          $('rvTypeFeedback').innerHTML = '<span class="fb-ico">✓</span><span>' + esc(cur.word) + '　这次拼对了，已排入待复习</span>';
+          $('rvTypeFeedback').className = 'rv-type-feedback good';
+          schedule(cur.word, false);  // 记一次错：lv 归 0、明天再复习
+          saveProg();
+          wrongSet.add(cur.word); rightSet.delete(cur.word);
+          requeueForRetry(cur.word);
+          setTimeout(advance, 900);
+        } else {
+          // 一次拼对
+          inp.classList.remove('err');
+          inp.classList.add('ok');
+          inp.disabled = true;
+          revealed = true;
+          $('rvTypeFeedback').innerHTML = '<span class="fb-ico">✓</span><span>' + esc(cur.word) + '　正确！</span>';
+          $('rvTypeFeedback').className = 'rv-type-feedback good';
+          schedule(cur.word, true);
+          saveProg();
+          wrongSet.delete(cur.word); rightSet.add(cur.word);
+          setTimeout(advance, 700);
+        }
+      } else {
+        // 拼错：标出错误字母 + 显示正确拼写 + 完整词条，要求重打
+        retry = true;
+        inp.classList.remove('ok');
+        inp.classList.add('err');
+        renderSpell(typed, target);
+        showDict(cur.word);
+        $('rvTypeFeedback').innerHTML = '<span class="fb-ico">↻</span><span>红色是你打错或漏打的，照着绿色重打一遍</span>';
+        $('rvTypeFeedback').className = 'rv-type-feedback bad';
+        // 清空输入框，让用户重打
+        inp.value = '';
+        inp.focus();
+      }
+    }
+
+    // 拼写对照：两行结构。
+    // 上行 = 正确拼写（整行绿色，权威答案）；下行 = 你的输入（对=绿，错=红，多打=红+删除线，漏打=虚线占位）。
+    // 这样「答案」和「你错在哪」分得清清楚楚，不会把多打的字母误当成单词的一部分。
+    function renderSpell(typed, target) {
+      const el = $('rvSpell');
+      el.style.display = 'block';
+      const tLower = target.toLowerCase();
+      const yLower = typed.toLowerCase();
+
+      // 上行：正确拼写
+      let ans = '<div class="spell-caption">正确拼写</div><div class="spell-row answer">';
+      for (const c of target) ans += '<span class="ch ch-ok">' + esc(c) + '</span>';
+      ans += '</div>';
+
+      // 下行：你的输入（逐字符对比 target）
+      let mine = '<div class="spell-caption">你的输入</div><div class="spell-row">';
+      const n = Math.max(typed.length, target.length);
+      for (let i = 0; i < n; i++) {
+        const tc = typed[i] || '';
+        const gc = target[i] || '';
+        if (!gc) {
+          // 多打的字母
+          mine += '<span class="ch ch-bad ch-extra">' + esc(tc) + '</span>';
+        } else if (!tc) {
+          // 漏打的字母
+          mine += '<span class="ch ch-miss"></span>';
+        } else if (tc.toLowerCase() === gc.toLowerCase()) {
+          mine += '<span class="ch ch-ok">' + esc(tc) + '</span>';
+        } else {
+          mine += '<span class="ch ch-bad">' + esc(tc) + '</span>';
+        }
+      }
+      mine += '</div>';
+      el.innerHTML = ans + mine;
+    }
+
+    function esc(s) {
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // 自动朗读当前单词（打字默写卡片出现时调用）
+    // 渲染完整词条：词性 + 多释义 + 例句 + 翻译
+    function showDict(word) {
+      const el = $('rvDict');
+      if (!el) return;
+      const d = (window.EN_DICT || {})[word];
+      if (!d) { el.innerHTML = ''; el.classList.remove('show'); return; }
+      let html = '';
+      html += '<div><span class="d-pos">' + esc(d.pos || '') + '</span>';
+      html += '<span class="d-def">' + (d.defs || []).map(esc).join('<span class="d-divider">|</span>') + '</span></div>';
+      if (d.ex) {
+        html += '<div class="d-ex">' + esc(d.ex) + '</div>';
+        if (d.cn) html += '<div class="d-ex-cn">' + esc(d.cn) + '</div>';
+      }
+      el.innerHTML = html;
+      el.classList.add('show');
+    }
+
+    function hideDict() {
+      const el = $('rvDict');
+      if (el) { el.innerHTML = ''; el.classList.remove('show'); }
+    }
+
+    function finish() {
+      $('rvCard').style.display = 'none';
+      $('rvTypeBox').style.display = 'none';
+      $('rvActions').style.display = 'none';
+      $('rvDone').style.display = 'block';
+      // 正确率 = 记住的词 / 本轮原始词数（插回重练不计入分母）
+      const remembered = rightSet.size;
+      const rate = roundInitLen ? Math.round(remembered / roundInitLen * 100) : 0;
+      // 融合轮：区分「新学」与「复习」词数，给用户更清楚的小结
+      const fresh = roundNewCount;
+      const review = roundInitLen - fresh;
+      let head = '本轮 ' + roundInitLen + ' 词';
+      if (roundKind === 'new' && review > 0 && fresh > 0) {
+        head += '（复习 ' + review + ' · 新学 ' + fresh + '）';
+      }
+      if (queue.length > roundInitLen) {
+        head += ' · 其中 ' + (queue.length - roundInitLen) + ' 个错词重练';
+      }
+      let html = head + ' · 记住 <b>' + remembered + '</b> 个 · 正确率 <b>' + rate + '%</b>';
+      const wrongArr = Array.from(wrongSet);
+      if (wrongArr.length) {
+        html += '<br><span style="font-size:13px;color:var(--ink-soft)">没记住：' + wrongArr.join('、') + '</span>';
+      } else {
+        html += '<br><span style="font-size:13px;color:var(--ok)">全对，厉害 👍</span>';
+      }
+      $('rvDoneText').innerHTML = html;
+      $('rvAgain').style.display = wrongArr.length ? 'block' : 'none';
+      // 「继续学下一批」：默认学习轮 & 还有剩余可学词（到期或生词）时显示
+      const hasMoreNew = buildMixedPool().length > 0;
+      $('rvNext').style.display = (roundKind === 'new' && hasMoreNew) ? 'block' : 'none';
+    }
+
+    function closeRound() {
+      // 拼错后直接退出：把这次拼错也记一笔，避免「白练」——lv 归 0、明天再复习
+      if (cur && curMode === 'type' && retry && !revealed) {
+        schedule(cur.word, false);
+        wrongSet.add(cur.word);
+        rightSet.delete(cur.word);
+        saveProg();
+        refreshStats();
+      }
+      $('rvMask').classList.remove('show');
+      $('rvCard').style.display = 'flex';
+      $('rvActions').style.display = 'flex';
+      $('rvTypeBox').style.display = 'none';
+      $('rvDone').style.display = 'none';
+    }
+
+    $('rvStart').addEventListener('click', () => startRound({ kind: 'new', title: '学习' }));
+    $('rvWeakPool').addEventListener('click', () => startRound({ kind: 'weak', title: '易错词' }));
+    $('rvNext').addEventListener('click', () => startRound({ kind: 'new', title: '学习' }));
+    $('modeRecog').addEventListener('click', () => { setModeUI('recog'); showCard(); });
+    $('modeType').addEventListener('click', () => { setModeUI('type'); showCard(); });
+    $('rvShow').addEventListener('click', reveal);
+    $('rvYes').addEventListener('click', () => grade(true));
+    $('rvNo').addEventListener('click', () => grade(false));
+    $('rvClose').addEventListener('click', closeRound);
+    $('rvExit').addEventListener('click', closeRound);
+    $('rvAgain').addEventListener('click', () => {
+      const wrongArr = Array.from(wrongSet);
+      if (wrongArr.length) {
+        const list = wrongArr.map(w => words.find(o => o.word === w)).filter(Boolean);
+        if (list.length) startRound({ list: list, kind: 'again', title: '再练没记住的' });
+      }
+    });
+
+    // 打字输入：回车判定
+    $('rvTypeInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); checkType(); }
+    });
+    $('rvTypeInput').addEventListener('input', () => {
+      // 重打模式下用户重新输入，只清掉红色边框，保留上面的正确拼写对照和提示
+      $('rvTypeInput').classList.remove('err');
+      if (!retry) {
+        $('rvTypeFeedback').textContent = '';
+        $('rvTypeFeedback').className = 'rv-type-feedback';
+      }
+    });
+
+    // 点卡片翻面；点喇叭只发音，不翻面；打字模式点击卡片不 reveal（避免误触）
+    $('rvCard').addEventListener('click', e => {
+      if (e.target.closest('.speak')) return;
+      if (curMode === 'type') return;
+      reveal();
+    });
+
+    $('rvReset').addEventListener('click', () => {
+      const tip = '确定清空所有复习进度吗？此操作不可撤销。\n\n⚠️ 已开启同步，服务端记录也会一并清空。\n另一台设备如果还留着旧进度，下次打开可能把旧数据带回来——建议清空后在那台设备上刷新一次页面。';
+      if (!confirm(tip)) return;
+      prog = {};
+      saveProg();
+      refreshStats();
+      if (getKey()) pushOnly();
+    });
+
+    // 键盘：空格翻面/判对，← 没记住，→ 记住了，Esc 关闭（打字模式下由输入框自己处理）
+    document.addEventListener('keydown', e => {
+      if (!$('rvMask').classList.contains('show')) return;
+      if (e.key === 'Escape') { closeRound(); return; }
+      if (curMode === 'type') {
+        // 打字模式：输入框为空时按空格 = 重听发音；已有内容时空格正常键入（打短语用）
+        if (e.key === ' ' && $('rvTypeInput').value.trim() === '') {
+          e.preventDefault();
+          if (cur) speak(cur.word, $('rvSpeak'));
+        }
+        return;  // 其余按键（含回车）交给输入框自己处理
+      }
+      if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        if (!revealed) reveal(); else grade(true);
+      } else if (e.key === 'ArrowLeft') {
+        if (revealed) grade(false);
+      } else if (e.key === 'ArrowRight') {
+        if (revealed) grade(true);
+      }
+    });
+    /* ---------- 跨设备同步（账号优先，同步码兜底） ---------- */
+    const SYNC_LS = 'english_notes_sync_key';       // 同步码（或账号登录后存账号名）
+    const ACCT_LS = 'english_notes_account';        // 已登录的账号名
+    let syncing = false, pushTimer = null, lastSyncAt = '';
+
+    function getKey() {
+      // 账号优先：登录了账号就用账号名做 key（跨设备同账号同数据）
+      const acct = localStorage.getItem(ACCT_LS);
+      if (acct) return acct;
+      return localStorage.getItem(SYNC_LS) || '';
+    }
+    function setKey(k) {
+      if (k) localStorage.setItem(SYNC_LS, k);
+      else localStorage.removeItem(SYNC_LS);
+    }
+    function getAccount() { return localStorage.getItem(ACCT_LS) || ''; }
+    function setAccount(a) {
+      if (a) localStorage.setItem(ACCT_LS, a);
+      else localStorage.removeItem(ACCT_LS);
+    }
+
+    // 16 位十六进制随机码（64 bit），满足后端 8-64 位 [A-Za-z0-9_-] 要求
+    function genKey() {
+      const buf = new Uint8Array(8);
+      if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(buf);
+      else for (let i = 0; i < 8; i++) buf[i] = Math.floor(Math.random() * 256);
+      return Array.from(buf).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function syncMsg(t, c) {
+      const el = $('syncMsg');
+      if (!el) return;
+      el.textContent = t;
+      el.style.color = c || 'var(--ink-soft)';
+    }
+
+    function updateSyncState() {
+      const k = getKey();
+      const el = $('syncState');
+      if (!k) {
+        el.textContent = '未开启';
+        el.style.color = 'var(--ink-soft)';
+      } else {
+        el.textContent = lastSyncAt ? '已开启 · ' + lastSyncAt : '已开启';
+        el.style.color = 'var(--ok)';
+      }
+      $('syncKey').value = k;
+      renderQR(k);
+    }
+
+    // 渲染同步二维码：内容是带 hash 的当前页地址，扫码后自动填入同步码
+    function renderQR(k) {
+      const wrap = $('syncQrWrap');
+      const box = $('syncQr');
+      if (!k) { wrap.style.display = 'none'; box.innerHTML = ''; return; }
+      const url = location.origin + location.pathname + '#sync=' + encodeURIComponent(k);
+      if (typeof QRCode === 'undefined') { wrap.style.display = 'none'; return; }
+      wrap.style.display = 'flex';
+      box.innerHTML = '';
+      try {
+        new QRCode(box, { text: url, width: 168, height: 168, correctLevel: QRCode.CorrectLevel.M });
+      } catch (e) {
+        wrap.style.display = 'none';
+      }
+    }
+
+    // 合并策略：同一词取熟练度更高的那个，次数取较大值 —— 两边都不丢
+    function mergeProgress(a, b) {
+      const out = {};
+      const keys = Object.keys(a || {}).concat(Object.keys(b || {}));
+      const seen = new Set();
+      keys.forEach(w => {
+        if (seen.has(w)) return;
+        seen.add(w);
+        const x = (a || {})[w], y = (b || {})[w];
+        if (!x) { out[w] = y; return; }
+        if (!y) { out[w] = x; return; }
+        out[w] = {
+          lv: Math.max(x.lv | 0, y.lv | 0),
+          r: Math.max(x.r | 0, y.r | 0),
+          w: Math.max(x.w | 0, y.w | 0),
+          t: Math.max(x.t | 0, y.t | 0),
+          due: Math.max(x.due | 0, y.due | 0)
+        };
+      });
+      return out;
+    }
+
+    async function pullRemote() {
+      const k = getKey();
+      if (!k) return null;
+      const r = await fetch('/api/english/progress?key=' + encodeURIComponent(k), { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }
+
+    async function pushRemote() {
+      const k = getKey();
+      if (!k) return null;
+      const r = await fetch('/api/english/progress', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: k, progress: prog, user_words: getUserWords(), deleted_words: getDeletedWords() })
+      });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }
+
+    // 完整同步：拉远端 → 合并 → 存本地 → 推回
+    async function syncNow(silent) {
+      if (syncing) return;
+      const k = getKey();
+      if (!k) { if (!silent) syncMsg('还没开启同步', 'var(--ink-soft)'); return; }
+      syncing = true;
+      if (!silent) syncMsg('同步中…', 'var(--ink-soft)');
+      try {
+        const remote = await pullRemote();
+        if (remote && remote.found) {
+          if (remote.progress) {
+            prog = mergeProgress(prog, remote.progress);
+            saveProg();
+            refreshStats();
+          }
+          // 合并远端自增词到本地（去重，按 word 小写）
+          if (Array.isArray(remote.user_words) && remote.user_words.length) {
+            const local = getUserWords();
+            const merged = mergeUserWords(local, remote.user_words);
+            saveUserWords(merged);
+            renderWordCards();
+            buildAll();
+            if (window.__refreshWords) window.__refreshWords();
+          }
+          // 合并远端删除清单到本地（并集）
+          if (Array.isArray(remote.deleted_words) && remote.deleted_words.length) {
+            const localDel = getDeletedWords();
+            const set = new Set(localDel.map(w => w.toLowerCase()));
+            remote.deleted_words.forEach(w => {
+              if (!set.has(String(w).toLowerCase())) { localDel.push(w); set.add(String(w).toLowerCase()); }
+            });
+            saveDeletedWords(localDel);
+            renderWordCards();
+            buildAll();
+            if (window.__refreshWords) window.__refreshWords();
+          }
+        }
+        const res = await pushRemote();
+        if (res && res.updated_at) lastSyncAt = res.updated_at.replace('T', ' ').slice(5, 16);
+        if (!silent) syncMsg('已同步 · 共 ' + ((res && res.count) || 0) + ' 词', 'var(--ok)');
+        updateSyncState();
+      } catch (e) {
+        if (!silent) syncMsg('同步失败：' + e.message, 'var(--err)');
+      } finally {
+        syncing = false;
+      }
+    }
+
+    // 只推不拉（判分后调用，省一次往返）
+    async function pushOnly() {
+      if (syncing) return;
+      if (!getKey()) return;
+      try {
+        const res = await pushRemote();
+        if (res && res.updated_at) lastSyncAt = res.updated_at.replace('T', ' ').slice(5, 16);
+        updateSyncState();
+      } catch (e) { /* 离线就攒着，下次同步再传 */ }
+    }
+
+    function schedulePush() {
+      if (!getKey()) return;
+      if (pushTimer) clearTimeout(pushTimer);
+      pushTimer = setTimeout(pushOnly, 1500);
+    }
+
+    /* ---------- 账号登录/注册（跨设备自动同步） ---------- */
+    function acctMsg(t, c) {
+      const el = $('acctMsg');
+      if (!el) return;
+      el.textContent = t;
+      el.style.color = c || 'var(--ink-soft)';
+    }
+    // 刷新账号 UI：登录后显示「退出账号」，隐藏登录/注册按钮；并更新同步状态
+    function refreshAcctUI() {
+      const acct = getAccount();
+      const loginBtn = $('acctLogin');
+      const regBtn = $('acctRegister');
+      const logoutBtn = $('acctLogout');
+      const nameEl = $('acctName');
+      const label = $('acctLabel');
+      if (acct) {
+        if (loginBtn) loginBtn.style.display = 'none';
+        if (regBtn) regBtn.style.display = 'none';
+        if (logoutBtn) logoutBtn.style.display = '';
+        if (nameEl) { nameEl.value = acct; nameEl.setAttribute('readonly', 'readonly'); }
+        if (label) label.textContent = '当前账号（已登录，跨设备自动同步）';
+      } else {
+        if (loginBtn) loginBtn.style.display = '';
+        if (regBtn) regBtn.style.display = '';
+        if (logoutBtn) logoutBtn.style.display = 'none';
+        if (nameEl) { nameEl.removeAttribute('readonly'); }
+        if (label) label.textContent = '账号（登录后跨设备自动同步）';
+      }
+      updateSyncState();
+    }
+    function doAccountLogin() {
+      const account = ($('acctName').value || '').trim();
+      const pwd = $('acctPwd').value;
+      if (!account || !pwd) { acctMsg('请输入账号和密码', 'var(--err)'); return; }
+      acctMsg('登录中…', 'var(--ink-soft)');
+      fetch('/api/english/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ account: account, password: pwd })
+      }).then(r => r.json()).then(async d => {
+        if (d.ok) {
+          setAccount(account);
+          setKey(account);           // 账号名作为同步 key
+          acctMsg('登录成功，正在同步…', 'var(--ok)');
+          refreshAcctUI();
+          await syncNow(false);      // 拉取该账号数据并合并
+          acctMsg('已登录账号「' + account + '」，进度已同步', 'var(--ok)');
+        } else {
+          acctMsg(d.error || '登录失败', 'var(--err)');
+        }
+      }).catch(e => acctMsg('登录失败：' + e.message, 'var(--err)'));
+    }
+    function doAccountRegister() {
+      const account = ($('acctName').value || '').trim();
+      const pwd = $('acctPwd').value;
+      if (!account || !pwd) { acctMsg('请输入账号和密码', 'var(--err)'); return; }
+      if (!/^[A-Za-z0-9_-]{3,32}$/.test(account)) { acctMsg('账号需 3-32 位字母/数字/_/-', 'var(--err)'); return; }
+      if (pwd.length < 4 || pwd.length > 64) { acctMsg('密码需 4-64 位', 'var(--err)'); return; }
+      acctMsg('注册中…', 'var(--ink-soft)');
+      fetch('/api/english/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ account: account, password: pwd })
+      }).then(r => r.json()).then(async d => {
+        if (d.ok) {
+          setAccount(account);
+          setKey(account);
+          acctMsg('注册成功，正在上传当前进度…', 'var(--ok)');
+          refreshAcctUI();
+          await syncNow(false);
+          acctMsg('已注册账号「' + account + '」，进度已同步', 'var(--ok)');
+        } else {
+          acctMsg(d.error || '注册失败', 'var(--err)');
+        }
+      }).catch(e => acctMsg('注册失败：' + e.message, 'var(--err)'));
+    }
+    function doAccountLogout() {
+      const acct = getAccount();
+      setAccount('');
+      // 退出账号后：生成本机独立随机码，继续单机自动同步（不再跨设备）
+      if (!localStorage.getItem(SYNC_LS)) setKey(genKey());
+      $('acctPwd').value = '';
+      refreshAcctUI();
+      acctMsg('已退出账号' + (acct ? '「' + acct + '」' : '') + '，改用本机独立同步码', 'var(--ink-soft)');
+    }
+    $('acctLogin').addEventListener('click', doAccountLogin);
+    $('acctRegister').addEventListener('click', doAccountRegister);
+    $('acctLogout').addEventListener('click', doAccountLogout);
+    $('acctPwd').addEventListener('keydown', e => { if (e.key === 'Enter') doAccountLogin(); });
+
+    // 高级同步码区：折叠/展开
+    function toggleSyncCode(force) {
+      const area = $('syncCodeArea');
+      const toggle = $('syncCodeToggle');
+      if (!area || !toggle) return;
+      const show = (typeof force === 'boolean') ? force : (area.style.display === 'none');
+      area.style.display = show ? '' : 'none';
+      toggle.textContent = (show ? '▾' : '▸') + ' 高级：用同步码绑定（无需账号）';
+    }
+    $('syncCodeToggle').addEventListener('click', () => toggleSyncCode());
+    // 已登录账号时默认收起同步码区（账号即同步身份，无需再用同步码）
+    if (getAccount()) toggleSyncCode(false);
+
+    // 供「添加/删除单词」后调用：把自增词推到服务器（开了同步才生效）
+    window.__pushUserWords = function () {
+      if (!getKey()) return;
+      if (pushTimer) clearTimeout(pushTimer);
+      pushTimer = setTimeout(pushOnly, 800);
+    };
+
+    $('rvSync').addEventListener('click', async () => {
+      refreshAcctUI();
+      const isNew = !getKey();
+      if (isNew) setKey(genKey());
+      updateSyncState();
+      $('syncMask').classList.add('show');
+      if (isNew) {
+        syncMsg('已生成同步码，正在上传当前进度…', 'var(--ink-soft)');
+        await syncNow(false);
+      }
+    });
+
+    $('syncJoinBtn').addEventListener('click', async () => {
+      const v = ($('syncJoin').value || '').trim();
+      if (!/^[A-Za-z0-9_-]{8,64}$/.test(v)) {
+        syncMsg('同步码格式不对（8-64 位字母/数字/_/-）', 'var(--err)');
+        return;
+      }
+      setKey(v);
+      updateSyncState();
+      $('syncJoin').value = '';
+      syncMsg('正在拉取该同步码的进度…', 'var(--ink-soft)');
+      await syncNow(false);
+    });
+
+    $('syncNow').addEventListener('click', () => syncNow(false));
+
+    $('syncOff').addEventListener('click', () => {
+      setKey('');
+      lastSyncAt = '';
+      updateSyncState();
+      syncMsg('已关闭同步（本地进度保留，不再上传）', 'var(--ink-soft)');
+    });
+
+    $('syncClose').addEventListener('click', () => {
+      $('syncMask').classList.remove('show');
+    });
+
+    $('syncCopy').addEventListener('click', async () => {
+      const el = $('syncKey');
+      if (!el.value) return;
+      try {
+        await navigator.clipboard.writeText(el.value);
+        syncMsg('已复制到剪贴板', 'var(--ok)');
+      } catch (e) {
+        el.removeAttribute('readonly');
+        el.select();
+        try { document.execCommand('copy'); syncMsg('已复制', 'var(--ok)'); }
+        catch (e2) { syncMsg('复制失败，请手动选中复制', 'var(--err)'); }
+        el.setAttribute('readonly', 'readonly');
+      }
+    });
+
+    // 打开页面：初始化账号 UI + 自动同步
+    // 有账号 → 用账号名做 key 跨设备同步；没账号 → 自动生成本机随机码（单机自动保存/恢复）
+    refreshAcctUI();
+    if (!getKey()) {
+      setKey(genKey());
+      updateSyncState();
+    }
+    setTimeout(() => syncNow(true), 300);
+
+    // 扫码同步：URL 带 #sync=<码> 时自动填入并开启同步
+    (function handleHashSync() {
+      const m = location.hash.match(/^#sync=([A-Za-z0-9_-]{8,64})$/);
+      if (!m) return;
+      const k = decodeURIComponent(m[1]);
+      if (getKey() === k) { history.replaceState(null, '', location.pathname); return; }
+      setKey(k);
+      updateSyncState();
+      $('syncMask').classList.add('show');
+      syncMsg('已扫码加入同步，正在拉取进度…', 'var(--ink-soft)');
+      history.replaceState(null, '', location.pathname);
+      syncNow(false);
+    })();
+  })();
 </script>
 </body>
 </html>

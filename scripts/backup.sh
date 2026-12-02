@@ -10,7 +10,7 @@
 #   bash scripts/backup.sh help       # 显示帮助
 #
 # 这里只负责找带 paramiko 的 python、准备密码，再交给 scripts/backup_engine.py。
-# 本地副本在项目内 backups/data.json.gz（单文件覆盖写），整个目录已 gitignore。
+# 本地副本在项目内 backups/vps-data.tar.gz（单文件覆盖写，含全部业务数据），整个目录已 gitignore。
 set -e
 
 source "$(dirname "$0")/common.sh"

@@ -1,37 +1,46 @@
 #!/usr/bin/env python3
 """vps-server 数据备份工具（本地 Mac 侧，防 VPS 整机故障）
 
-所有工具的业务数据都集中在 VPS 的 /root/vps-server/data.json。
-本工具把这份数据拉到本地 Mac 存一份异地副本（覆盖写单文件）；VPS 挂了也能恢复。
+把所有工具的业务数据整体打包拉回本地，存一份异地副本。
+
+备份范围（全部业务数据，缺一不可）：
+  - data.json         加班统计等共享数据
+  - en_progress/*.json 英语笔记的学习进度（每个账号一个文件）
+  - en_users.json      英语笔记的账号密码哈希
 
 用法（在项目根目录，推荐用封装好的入口，它会自动挑带 paramiko 的解释器）：
-  bash scripts/backup.sh            # 从 VPS 拉 data.json 到本地（默认动作，同 pull）
+  bash scripts/backup.sh            # 从 VPS 拉全量数据到本地（默认动作，同 pull）
   bash scripts/backup.sh pull       # 同上
   bash scripts/backup.sh list       # 查看本地副本信息
-  bash scripts/backup.sh status     # 对比 VPS 与本地副本的修改时间
+  bash scripts/backup.sh status     # 对比 VPS 与本地副本时间
   bash scripts/backup.sh restore    # 把本地副本推回 VPS（恢复）
+  bash scripts/backup.sh help       # 显示帮助
 
-本地副本就在项目内：backups/data.json.gz（单文件，覆盖写），另有一次性留档目录
-backups/snapshots/（如重装前的历史副本）。整个 backups/ 已被 gitignore，不会误提交。
+本地副本：backups/vps-data.tar.gz（单文件，覆盖写）。整个 backups/ 已被 gitignore。
 
 VPS 密码按优先级读取：环境变量 VPS_PASS > 项目内 backups/.vps_pass（chmod 600）
 > 旧全局路径 ~/.config/vps-backup/pass（兼容历史配置）。
 """
 import os
 import sys
-import gzip
 import glob
+import tarfile
 import datetime
 
 import paramiko
 
-HOST = os.environ.get("VPS_HOST", "145.79.143.97")
+HOST = os.environ.get("VPS_HOST", "64.188.27.28")
 USER = os.environ.get("VPS_USER", "root")
-REMOTE_DATA = "/root/vps-server/data.json"
+REMOTE_BASE = "/root/vps-server"
+
+# 要备份的远端路径（相对 REMOTE_BASE）：文件 + 目录
+REMOTE_FILES = ["data.json", "en_users.json"]
+REMOTE_DIRS = ["en_progress"]
+
 # 副本就放在项目里，跟代码一起管理，不再散落到家目录下
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOCAL_DIR = os.path.join(PROJECT_ROOT, "backups")
-LOCAL_FILE = os.path.join(LOCAL_DIR, "data.json.gz")      # 单文件，每次覆盖写
+LOCAL_FILE = os.path.join(LOCAL_DIR, "vps-data.tar.gz")   # 单文件，每次覆盖写
 SNAPSHOT_DIR = os.path.join(LOCAL_DIR, "snapshots")       # 一次性留档，不算历史堆积
 
 # 密码来源按优先级：环境变量 > 项目内 > 旧全局路径（兼容老配置）
@@ -68,34 +77,75 @@ def connect(pw):
         )
 
 
+def _run(ssh, cmd, timeout=60):
+    """执行远程命令，返回 (stdout, stderr, rc)"""
+    stdin, stdout, stderr = ssh.exec_command(cmd, timeout=timeout)
+    out = stdout.read().decode(errors="replace")
+    err = stderr.read().decode(errors="replace")
+    rc = stdout.channel.recv_exit_status()
+    return out, err, rc
+
+
+def _collect_remote_tar(ssh):
+    """在 VPS 上把全部数据打成一个 tar 包，返回 tar 的字节内容。
+
+    在远端用 tar 打包（而不是逐个 sftp），保证目录结构、文件一起保留，
+    恢复时也能一键解回原位。
+    """
+    sftp = ssh.open_sftp()
+    try:
+        # 1) 收集要打包的路径列表（只打包真实存在的）
+        paths = []
+        for f in REMOTE_FILES:
+            rp = "%s/%s" % (REMOTE_BASE, f)
+            try:
+                sftp.stat(rp)
+                paths.append(f)
+            except FileNotFoundError:
+                pass
+        for d in REMOTE_DIRS:
+            rp = "%s/%s" % (REMOTE_BASE, d)
+            try:
+                sftp.stat(rp)
+                paths.append(d)
+            except FileNotFoundError:
+                pass
+
+        if not paths:
+            raise RuntimeError("远端没有任何数据文件可备份（data.json 也不存在）")
+
+        # 2) 在远端 tar 打包，直接读回字节流
+        tar_cmd = "cd %s && tar czf - %s" % (REMOTE_BASE, " ".join(paths))
+        stdin, stdout, stderr = ssh.exec_command(tar_cmd, timeout=120)
+        data = stdout.read()
+        err = stderr.read().decode(errors="replace").strip()
+        rc = stdout.channel.recv_exit_status()
+        if rc != 0 or not data:
+            raise RuntimeError("远端打包失败(rc=%d): %s" % (rc, err or "(无输出)"))
+        return data, paths
+    finally:
+        sftp.close()
+
+
 def pull():
     pw = get_pass()
     if not pw:
         sys.exit("ERROR: 找不到 VPS 密码（设 VPS_PASS 环境变量，或写 %s）" % PASS_FILE)
     os.makedirs(LOCAL_DIR, exist_ok=True)
     ssh = connect(pw)
-    sftp = ssh.open_sftp()
-    tmp = os.path.join(LOCAL_DIR, ".pulling.json")
     try:
-        sftp.get(REMOTE_DATA, tmp)
-    except Exception as e:
-        if os.path.exists(tmp):
-            os.remove(tmp)
-        sys.exit("ERROR: 拉取 %s 失败: %s" % (REMOTE_DATA, e))
-    finally:
-        sftp.close()
+        data, paths = _collect_remote_tar(ssh)
+    except RuntimeError as e:
         ssh.close()
-    if not os.path.exists(tmp):
-        sys.exit("ERROR: 没有拉到数据文件（远端可能不存在 %s）" % REMOTE_DATA)
-    size = os.path.getsize(tmp)
-    if size == 0:
-        os.remove(tmp)
-        sys.exit("ERROR: 拉到的 data.json 为空，已放弃（疑似异常）")
+        sys.exit("ERROR: %s" % e)
+    ssh.close()
+
     # 覆盖写单文件（不保留历史，节省空间）
-    with open(tmp, "rb") as fin, gzip.open(LOCAL_FILE, "wb") as fout:
-        fout.writelines(fin)
-    os.remove(tmp)
-    log("已拉取 data.json (%d bytes) -> %s（已覆盖旧副本）" % (size, os.path.basename(LOCAL_FILE)))
+    with open(LOCAL_FILE, "wb") as f:
+        f.write(data)
+    size = len(data)
+    log("已备份 %d 个数据项（%s）→ vps-data.tar.gz（%d bytes，已覆盖旧副本）"
+        % (len(paths), "、".join(paths), size))
 
 
 def _show(path):
@@ -111,7 +161,18 @@ def list_backups():
     else:
         print("本地最新副本（单文件，覆盖写）：")
         _show(LOCAL_FILE)
-    snaps = sorted(glob.glob(os.path.join(SNAPSHOT_DIR, "*.gz"))) if os.path.isdir(SNAPSHOT_DIR) else []
+        # 顺便列出包里包含哪些数据项
+        try:
+            with tarfile.open(LOCAL_FILE, "r:gz") as t:
+                names = t.getnames()
+            print("    包含 %d 个文件，其中：" % len(names))
+            for cat in REMOTE_FILES + REMOTE_DIRS:
+                n = sum(1 for x in names if x.startswith(cat))
+                if n:
+                    print("      - %s: %d 个" % (cat, n))
+        except Exception:
+            pass
+    snaps = sorted(glob.glob(os.path.join(SNAPSHOT_DIR, "*.tar.gz"))) if os.path.isdir(SNAPSHOT_DIR) else []
     if snaps:
         print("一次性留档（不会被覆盖）：")
         for s in snaps:
@@ -123,9 +184,9 @@ def status():
     if not pw:
         sys.exit("ERROR: 找不到 VPS 密码")
     ssh = connect(pw)
-    stdin, out, err = ssh.exec_command("stat -c %%Y %s 2>/dev/null" % REMOTE_DATA)
-    v = out.read().decode().strip()
+    out, _, _ = _run(ssh, "stat -c %%Y %s/data.json 2>/dev/null" % REMOTE_BASE)
     ssh.close()
+    v = out.strip()
     rm = int(v) if v.isdigit() else None
     if rm:
         print("VPS 端 data.json 修改时间: %s" % datetime.datetime.fromtimestamp(rm).strftime("%Y-%m-%d %H:%M:%S"))
@@ -144,30 +205,28 @@ def restore():
         sys.exit("ERROR: 找不到 VPS 密码")
     if not os.path.exists(LOCAL_FILE):
         sys.exit("ERROR: 本地没有副本可恢复（先 pull）")
-    print("将把本地副本恢复到 VPS（覆盖线上 data.json 并重启服务）...")
+    print("将把本地副本恢复到 VPS（覆盖线上全部数据并重启服务）...")
     ssh = connect(pw)
     sftp = ssh.open_sftp()
-    remote_tmp = "/tmp/data-restore.json"
+    remote_tmp = "/tmp/vps-data-restore.tar.gz"
     sftp.put(LOCAL_FILE, remote_tmp)
     sftp.close()
-    # 注意：exec_command 是异步的，必须等命令真正跑完再关连接，
-    # 否则 gzip/systemctl 会被中途掐断，表面却报成功（曾导致静默失败）。
+    # 解包回原位（先删旧的 en_progress 目录，避免残留已删除账号的旧文件）
     cmd = (
-        "gzip -dc %s > %s && systemctl restart vps-server && rm -f %s"
-        % (remote_tmp, REMOTE_DATA, remote_tmp)
+        "cd %s && rm -rf en_progress && tar xzf %s && "
+        "systemctl restart vps-server && rm -f %s"
+        % (REMOTE_BASE, remote_tmp, remote_tmp)
     )
-    stdin, stdout, stderr = ssh.exec_command(cmd, timeout=120)
-    err = stderr.read().decode(errors="replace").strip()
-    rc = stdout.channel.recv_exit_status()
+    out, err, rc = _run(ssh, cmd, timeout=120)
     if rc != 0:
         ssh.close()
         sys.exit("ERROR: 恢复命令执行失败(rc=%d): %s" % (rc, err or "(无 stderr)"))
-    # 校验远端文件确实落盘且非空
-    stdin, stdout, stderr = ssh.exec_command("stat -c %%s %s" % REMOTE_DATA)
-    size = stdout.read().decode().strip()
+    # 校验远端 data.json 确实落盘且非空
+    out, _, _ = _run(ssh, "stat -c %%s %s/data.json" % REMOTE_BASE)
+    size = out.strip()
     ssh.close()
     if not size.isdigit() or int(size) == 0:
-        sys.exit("ERROR: 远端 %s 为空或不存在，恢复未生效" % REMOTE_DATA)
+        sys.exit("ERROR: 远端 data.json 为空或不存在，恢复未生效")
     log("已恢复并重启 vps-server（远端 data.json %s bytes）" % size)
 
 
